@@ -31,6 +31,8 @@ public class HudPositionStore {
     private int backgroundOpacity = 71;
     /** When true, a user-supplied image (config/crophud/background.png) is drawn instead of the color fill. */
     private boolean useImageBackground = false;
+    /** Card render scale as a percentage (50–200). Default: 100 (unscaled). */
+    private int hudScalePercent = 100;
 
     public HudPositionStore() {
         this.filePath = FabricLoader.getInstance().getConfigDir().resolve(CropHudMod.MOD_ID).resolve(FILE_NAME);
@@ -81,6 +83,9 @@ public class HudPositionStore {
             if (root.has("useImageBackground") && root.get("useImageBackground").isJsonPrimitive()) {
                 useImageBackground = root.get("useImageBackground").getAsBoolean();
             }
+            if (root.has("hudScalePercent") && root.get("hudScalePercent").isJsonPrimitive()) {
+                hudScalePercent = Math.max(50, Math.min(200, root.get("hudScalePercent").getAsInt()));
+            }
         } catch (Exception e) {
             CropHudMod.LOGGER.error("Failed to load HUD positions from {}", filePath, e);
         }
@@ -99,6 +104,7 @@ public class HudPositionStore {
             root.addProperty("backgroundColor", backgroundColor);
             root.addProperty("backgroundOpacity", backgroundOpacity);
             root.addProperty("useImageBackground", useImageBackground);
+            root.addProperty("hudScalePercent", hudScalePercent);
             Files.writeString(filePath, GSON.toJson(root));
         } catch (IOException e) {
             CropHudMod.LOGGER.error("Failed to save HUD positions to {}", filePath, e);
@@ -214,6 +220,26 @@ public class HudPositionStore {
     /** Toggles custom image background mode and persists. */
     public void setUseImageBackground(boolean use) {
         this.useImageBackground = use;
+        save();
+    }
+
+    // -------------------------------------------------------------------------
+    // HUD size
+    // -------------------------------------------------------------------------
+
+    /** Returns the card render scale as a percentage (50–200). */
+    public int getHudScalePercent() {
+        return hudScalePercent;
+    }
+
+    /** Returns the card render scale as a multiplier (0.5–2.0). */
+    public float getHudScale() {
+        return hudScalePercent / 100f;
+    }
+
+    /** Sets the card render scale in percent (clamped to 50–200) and persists. */
+    public void setHudScalePercent(int percent) {
+        this.hudScalePercent = Math.max(50, Math.min(200, percent));
         save();
     }
 }
