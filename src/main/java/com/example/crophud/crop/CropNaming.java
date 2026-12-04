@@ -18,8 +18,14 @@ public final class CropNaming {
         return KOREAN_ALIASES;
     }
 
+    /**
+     * Canonical (one-per-item) names for tab-complete suggestions. {@link #koreanAliases()}
+     * has multiple keys per item (e.g. "비트"/"비트루트" both resolve to beetroot) so typing
+     * either still works, but showing every alias in the suggestion list makes the same crop
+     * look like several different ones — this returns just the single preferred name per item.
+     */
     public static List<String> koreanCommandNames() {
-        return List.copyOf(KOREAN_ALIASES.keySet());
+        return List.copyOf(KOREAN_NAMES.values());
     }
 
     public static String koreanName(Item item) {
