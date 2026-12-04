@@ -9,6 +9,7 @@ import com.example.crophud.hud.HudAnchor;
 import com.example.crophud.hud.HudPositionStore;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
@@ -38,11 +39,7 @@ public class CropHudClientMod implements ClientModInitializer {
 
     // Layout constants — package-visible so HudEditScreen can use them.
     static final int HUD_MARGIN       = 8;
-    static final int CARD_HEIGHT      = 76;   // 5 data rows × 10px + header 26px
-    private static final int CARD_PADDING_X = 6;
-    private static final int CARD_PADDING_Y = 5;
-    private static final int ROW_GAP        = 10;
-    private static final int HUD_LABEL_COLOR = 0xFFD9C3D6;
+    static final int CARD_HEIGHT      = HudRenderer.CARD_HEIGHT;
 
     /** Keybinding that opens the HUD position editor. Unbound by default. */
     public static KeyBinding OPEN_EDITOR_KEY;
@@ -63,11 +60,16 @@ public class CropHudClientMod implements ClientModInitializer {
         });
 
         ClientSendMessageEvents.MODIFY_COMMAND.register(ClientCommandAliasNormalizer::normalize);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> CropHudMod.tracker().reset());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            CropHudMod.tracker().reset();
+            CropHudMod.hudPositionStore().flush();
+        });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> CropHudMod.hudPositionStore().flush());
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> UpdateChecker.checkAsync(client));
 
         // Open the HUD editor when the keybinding is pressed.
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            CropHudMod.hudPositionStore().tick(System.currentTimeMillis());
             while (OPEN_EDITOR_KEY.wasPressed()) {
                 if (client.player != null && !(client.currentScreen instanceof HudEditScreen)) {
                     client.setScreen(new HudEditScreen());
@@ -259,7 +261,7 @@ public class CropHudClientMod implements ClientModInitializer {
         int scaledHeight = Math.round(CARD_HEIGHT * scale);
         int[] pos = resolvePosition(drawContext.getScaledWindowWidth(),
                 drawContext.getScaledWindowHeight(), scaledWidth, scaledHeight);
-        renderHudCardScaled(drawContext, pos[0], pos[1], cardWidth, CARD_HEIGHT, scale);
+        renderHudCardScaled(drawContext, pos[0], pos[1], cardWidth, scale);
     }
 
     /**
@@ -268,148 +270,13 @@ public class CropHudClientMod implements ClientModInitializer {
      * are the unscaled logical content size. Falls back to an unscaled draw if this Minecraft
      * version's matrix-stack API isn't supported by {@link HudMatrixCompat} (see its doc).
      */
-    static void renderHudCardScaled(DrawContext ctx, int x, int y, int cardWidth, int cardHeight, float scale) {
-        if (scale == 1.0f) {
-            renderHudCard(ctx, x, y, cardWidth, cardHeight);
-            return;
-        }
-        if (!HudMatrixCompat.push(ctx, x, y, scale)) {
-            renderHudCard(ctx, x, y, cardWidth, cardHeight);
-            return;
-        }
-        renderHudCard(ctx, 0, 0, cardWidth, cardHeight);
-        HudMatrixCompat.pop(ctx);
+    static void renderHudCardScaled(DrawContext ctx, int x, int y, int cardWidth, float scale) {
+        HudRenderer.drawScaled(ctx, x, y, cardWidth, scale);
     }
 
-    // -------------------------------------------------------------------------
-    // Package-accessible helpers (used by HudEditScreen)
-    // -------------------------------------------------------------------------
-
-    /**
-     * Returns the card width required to fit the current HUD content.
-     */
+    /** 현재 내용에 맞는 카드 폭. */
     static int computeCardWidth(MinecraftClient client) {
-        Text cropLabel    = Text.translatable("crophud.hud.crop_label");
-        Text unitsLabel   = Text.translatable("crophud.hud.units_label");
-        Text specialLabel = Text.translatable("crophud.hud.special_label");
-        Text activeLabel  = Text.translatable("crophud.hud.active_label");
-        Text valueLabel   = Text.translatable("crophud.hud.value_label");
-        Text title        = Text.translatable("crophud.hud.title");
-        Text statusText   = Text.translatable(ClientSessionState.active()
-                ? "crophud.hud.status.active" : "crophud.hud.status.paused");
-
-        Item cwCrop    = currentCrop();
-        Text cropVal   = cwCrop != null
-                ? new net.minecraft.item.ItemStack(cwCrop).getName()
-                : Text.translatable("crophud.hud.crop_empty");
-        Text unitsVal   = Text.literal(String.valueOf(ClientSessionState.harvestedUnits()));
-        Text specialVal = Text.literal(String.valueOf(ClientSessionState.specialDrops()));
-        Text activeVal  = Text.literal(formatDuration(ClientSessionState.activeMillis()));
-        Text valueVal   = Text.literal(formatInteger(ClientSessionState.totalValue()));
-
-        int labelW = Math.max(
-                Math.max(client.textRenderer.getWidth(cropLabel),
-                         client.textRenderer.getWidth(unitsLabel)),
-                Math.max(client.textRenderer.getWidth(specialLabel),
-                        Math.max(client.textRenderer.getWidth(activeLabel),
-                                 client.textRenderer.getWidth(valueLabel))));
-
-        int titleW  = client.textRenderer.getWidth(title);
-        int statusW = client.textRenderer.getWidth(statusText) + 10;
-        int rowsW = Math.max(
-                rowWidth(client, cropVal,    false, labelW),
-                Math.max(rowWidth(client, unitsVal,   false, labelW),
-                        Math.max(rowWidth(client, specialVal, false, labelW),
-                                Math.max(rowWidth(client, activeVal, false, labelW),
-                                         rowWidth(client, valueVal,  false, labelW)))));
-
-        return Math.max(titleW + statusW + 12, rowsW) + (CARD_PADDING_X * 2);
-    }
-
-    /**
-     * Draws the HUD card at the given (x, y).
-     * Called by both the live renderer and the editor screen for its live preview.
-     */
-    static void renderHudCard(DrawContext ctx, int x, int y, int cardWidth, int cardHeight) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null) return;
-
-        // --- Gather display values ---
-        String time       = formatDuration(ClientSessionState.activeMillis());
-        String value      = formatInteger(ClientSessionState.totalValue());
-        int    specials   = ClientSessionState.specialDrops();
-        Text statusText   = Text.translatable(ClientSessionState.active()
-                ? "crophud.hud.status.active" : "crophud.hud.status.paused");
-
-        Item crop     = currentCrop();
-        Text cropVal  = crop != null
-                ? new net.minecraft.item.ItemStack(crop).getName()
-                : Text.translatable("crophud.hud.crop_empty");
-
-        Text title        = Text.translatable("crophud.hud.title");
-        Text cropLabel    = Text.translatable("crophud.hud.crop_label");
-        Text unitsLabel   = Text.translatable("crophud.hud.units_label");
-        Text unitsVal     = Text.literal(String.valueOf(ClientSessionState.harvestedUnits()));
-        Text specialLabel = Text.translatable("crophud.hud.special_label");
-        Text specialVal   = Text.literal(String.valueOf(specials));
-        Text activeLabel  = Text.translatable("crophud.hud.active_label");
-        Text activeVal    = Text.literal(time);
-        Text valueLabel   = Text.translatable("crophud.hud.value_label");
-        Text valueVal     = Text.literal(value);
-
-        int labelW  = Math.max(
-                Math.max(client.textRenderer.getWidth(cropLabel),
-                         client.textRenderer.getWidth(unitsLabel)),
-                Math.max(client.textRenderer.getWidth(specialLabel),
-                        Math.max(client.textRenderer.getWidth(activeLabel),
-                                 client.textRenderer.getWidth(valueLabel))));
-        int statusW = client.textRenderer.getWidth(statusText) + 10;
-
-        // --- Draw card background (skipped when user has disabled it) ---
-        HudPositionStore store = CropHudMod.hudPositionStore();
-        if (store.isShowBackground()) {
-            if (store.isUseImageBackground() && HudBackgroundTexture.isAvailable()) {
-                HudBackgroundTexture.draw(ctx, x, y, cardWidth, cardHeight);
-            } else {
-                int rgb        = store.getBackgroundColor() & 0xFFFFFF;
-                int alpha      = Math.round(store.getBackgroundOpacity() / 100f * 255);
-                int innerAlpha = Math.min(255, alpha + 23);
-                int outerColor = (alpha << 24) | rgb;
-                int innerColor = (innerAlpha << 24) | brighten(rgb, 10);
-                ctx.fill(x,     y,     x + cardWidth, y + cardHeight, outerColor);
-                ctx.fill(x + 2, y + 2, x + cardWidth - 2, y + cardHeight - 2, innerColor);
-                ctx.fill(x,     y,     x + cardWidth, y + 3,          0xEFA9D7D0);
-                ctx.fill(x + CARD_PADDING_X, y + 19,
-                         x + cardWidth - CARD_PADDING_X, y + 20, 0x55FFEAF6);
-            }
-        }
-
-        // --- Status badge ---
-        int statusX  = x + cardWidth - CARD_PADDING_X - statusW;
-        int statusY  = y + 5;
-        int statusBg = ClientSessionState.active() ? 0xD86ABF9E : 0xD8E2B6A6;
-        int statusFg = ClientSessionState.active() ? 0xFFF8FFFB : 0xFF5A3D35;
-        ctx.fill(statusX, statusY, statusX + statusW, statusY + 9, statusBg);
-
-        // --- Title & status text ---
-        int textX  = x + CARD_PADDING_X;
-        int titleY = y + CARD_PADDING_Y;
-        ctx.drawText(client.textRenderer, title,      textX,       titleY,      0xFFFDF7FF, true);
-        ctx.drawText(client.textRenderer, statusText, statusX + 4, statusY + 1, statusFg,   false);
-
-        // --- Data rows ---
-        int r = y + 23;
-        // Row 0 — 작물
-        drawRow(ctx, client, cropLabel,    cropVal,   null, textX, r,              HUD_LABEL_COLOR, 0xFFFDF7FF, labelW);
-        // Row 1 — 수확량
-        drawRow(ctx, client, unitsLabel,   unitsVal,  null, textX, r + ROW_GAP,    HUD_LABEL_COLOR, 0xFFE7F4FF, labelW);
-        // Row 2 — 특수 드랍  (highlighted in amber when > 0)
-        int specialColor = specials > 0 ? 0xFFFFD080 : 0xFFE7F4FF;
-        drawRow(ctx, client, specialLabel, specialVal, null, textX, r + ROW_GAP * 2, HUD_LABEL_COLOR, specialColor, labelW);
-        // Row 3 — 활성 시간
-        drawRow(ctx, client, activeLabel,  activeVal,  null, textX, r + ROW_GAP * 3, HUD_LABEL_COLOR, 0xFFFFF1B8, labelW);
-        // Row 4 — 예상 수익
-        drawRow(ctx, client, valueLabel,   valueVal,   null, textX, r + ROW_GAP * 4, HUD_LABEL_COLOR, 0xFFB7FF9C, labelW);
+        return HudRenderer.cardWidth(client);
     }
 
     // -------------------------------------------------------------------------
@@ -444,26 +311,6 @@ public class CropHudClientMod implements ClientModInitializer {
             case CENTER_TOP                               -> HUD_MARGIN;
             default                                       -> HUD_MARGIN;
         };
-    }
-
-    // -------------------------------------------------------------------------
-    // Private drawing helpers
-    // -------------------------------------------------------------------------
-
-    private static int rowWidth(MinecraftClient client, Text value, boolean withIcon, int labelW) {
-        return labelW + 14 + client.textRenderer.getWidth(value) + (withIcon ? 18 : 0);
-    }
-
-    private static void drawRow(DrawContext ctx, MinecraftClient client,
-                                Text label, Text value, Item iconItem,
-                                int x, int y, int labelColor, int valueColor, int labelW) {
-        ctx.drawText(client.textRenderer, label, x, y, labelColor, false);
-        int valueX = x + labelW + 14;
-        if (iconItem != null) {
-            ctx.drawItem(new ItemStack(iconItem), valueX, y - 4);
-            valueX += 18;
-        }
-        ctx.drawText(client.textRenderer, value, valueX, y, valueColor, false);
     }
 
     static Item currentCrop() {
@@ -506,14 +353,6 @@ public class CropHudClientMod implements ClientModInitializer {
         fmt.setMaximumFractionDigits(0);
         fmt.setRoundingMode(java.math.RoundingMode.DOWN);
         return fmt.format(value);
-    }
-
-    /** Adds {@code amount} to each RGB channel of {@code rgb} (0xRRGGBB), clamped to 255. */
-    private static int brighten(int rgb, int amount) {
-        int r = Math.min(255, ((rgb >> 16) & 0xFF) + amount);
-        int g = Math.min(255, ((rgb >> 8)  & 0xFF) + amount);
-        int b = Math.min(255, (rgb         & 0xFF) + amount);
-        return (r << 16) | (g << 8) | b;
     }
 
     static int clamp(int v, int min, int max) {
