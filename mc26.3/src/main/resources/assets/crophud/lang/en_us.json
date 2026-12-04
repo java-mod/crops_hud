@@ -7,6 +7,7 @@
   "crophud.hud.units_label": "Units",
   "crophud.hud.special_label": "Special",
   "crophud.hud.active_label": "Active Time",
+  "crophud.hud.rate_label": "Per Hour",
   "crophud.hud.value_label": "Est. Value",
   "crophud.hud.value_per_hour_label": "Value / h",
   "crophud.hud.status.active": "ACTIVE",
