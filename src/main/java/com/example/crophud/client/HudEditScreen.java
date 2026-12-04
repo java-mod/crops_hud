@@ -1,6 +1,7 @@
 package com.example.crophud.client;
 
 import com.example.crophud.CropHudMod;
+import com.example.crophud.hud.HudAnchor;
 import com.example.crophud.hud.HudPositionStore;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -39,7 +40,11 @@ public class HudEditScreen extends Screen {
 
     private static final int PANEL_WIDTH = 200;
     private static final int BUTTON_HEIGHT = 16;
+    private static final int REMOVE_BG_BUTTON_WIDTH = 110;
+    private static final int REMOVE_BG_BUTTON_X = 8;
     private static final int SWATCH_SIZE = 14;
+    private static final int MIN_SIZE_PERCENT = 50;
+    private static final int MAX_SIZE_PERCENT = 200;
     private static final int[] PRESET_COLORS = {
             0x262033, 0x1A1A1A, 0x203A2E, 0x2B2410, 0x1B2A3D, 0x3D1B2A, 0x333333, 0xFFFFFF,
     };
@@ -48,6 +53,9 @@ public class HudEditScreen extends Screen {
     private int cardY;
     private int cardWidth;
     private int cardHeight;
+    /** cardWidth/cardHeight × the current HUD scale — the actual on-screen footprint, recomputed each frame. */
+    private int scaledCardWidth;
+    private int scaledCardHeight;
 
     /** Whether this is the very first {@link #init()} call (used to set position from store). */
     private boolean firstInit = true;
@@ -68,11 +76,15 @@ public class HudEditScreen extends Screen {
     private int colorFieldY;
     private int opacityLabelY;
     private int opacityTrackY;
+    private int sizeLabelY;
+    private int sizeTrackY;
+    private int resetPositionY;
     private int statusY;
     private int dropHintY;
 
     private TextFieldWidget colorField;
     private boolean draggingOpacity = false;
+    private boolean draggingSize = false;
     private Text statusMessage = null;
 
     public HudEditScreen() {
@@ -87,6 +99,7 @@ public class HudEditScreen extends Screen {
     protected void init() {
         cardHeight = CropHudClientMod.CARD_HEIGHT;
         cardWidth  = CropHudClientMod.computeCardWidth(client);
+        updateScaledCardSize();
 
         if (firstInit) {
             firstInit = false;
@@ -96,16 +109,23 @@ public class HudEditScreen extends Screen {
                 cardY = store.getCustomY();
             } else {
                 // Seed the editor position from the current anchor preset.
-                cardX = CropHudClientMod.resolveAnchorX(store.getAnchor(), width, cardWidth);
-                cardY = CropHudClientMod.resolveAnchorY(store.getAnchor(), height, cardHeight);
+                cardX = CropHudClientMod.resolveAnchorX(store.getAnchor(), width, scaledCardWidth);
+                cardY = CropHudClientMod.resolveAnchorY(store.getAnchor(), height, scaledCardHeight);
             }
         }
 
         // Keep card on screen after any window resize.
-        cardX = CropHudClientMod.clamp(cardX, 0, width  - cardWidth);
-        cardY = CropHudClientMod.clamp(cardY, 0, height - cardHeight);
+        cardX = CropHudClientMod.clamp(cardX, 0, width  - scaledCardWidth);
+        cardY = CropHudClientMod.clamp(cardY, 0, height - scaledCardHeight);
 
         initBackgroundPanel();
+    }
+
+    /** Recomputes scaledCardWidth/Height from the current logical card size and HUD scale setting. */
+    private void updateScaledCardSize() {
+        float scale = CropHudMod.hudPositionStore().getHudScale();
+        scaledCardWidth  = Math.round(cardWidth * scale);
+        scaledCardHeight = Math.round(cardHeight * scale);
     }
 
     private void initBackgroundPanel() {
@@ -120,6 +140,9 @@ public class HudEditScreen extends Screen {
         colorFieldY = y;                       y += 18 + 10;
         opacityLabelY = y;                     y += 11;
         opacityTrackY = y;                     y += 10;
+        sizeLabelY = y;                        y += 11;
+        sizeTrackY = y;                        y += 10;
+        resetPositionY = y + 4;                y = resetPositionY + BUTTON_HEIGHT + 4;
         statusY = y + 4;
         dropHintY = statusY + 11;
         panelBottom = dropHintY + 8;
@@ -148,34 +171,39 @@ public class HudEditScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        updateScaledCardSize();
         updatePointerState(mouseX, mouseY);
 
         // ── Background overlay ────────────────────────────────────────────────
         ctx.fill(0, 0, width, height, 0x7A000000);
 
         // ── Alignment guides (center cross + edge hints) ──────────────────────
-        int cx = (width  - cardWidth)  / 2;
-        int cy = (height - cardHeight) / 2;
+        int cx = (width  - scaledCardWidth)  / 2;
+        int cy = (height - scaledCardHeight) / 2;
         // Horizontal mid-line
         ctx.fill(0, height / 2, width, height / 2 + 1, 0x33FFFFFF);
         // Vertical mid-line
         ctx.fill(width / 2, 0, width / 2 + 1, height, 0x33FFFFFF);
         // Center-snap guide (card center aligned)
-        ctx.fill(cx, 0, cx + cardWidth, 1, 0x22A9D7D0);
-        ctx.fill(0, cy, 1, cy + cardHeight, 0x22A9D7D0);
+        ctx.fill(cx, 0, cx + scaledCardWidth, 1, 0x22A9D7D0);
+        ctx.fill(0, cy, 1, cy + scaledCardHeight, 0x22A9D7D0);
 
         // ── Hover / drag highlight border ─────────────────────────────────────
         boolean hovered = isOverCard(mouseX, mouseY);
         if (hovered || dragging) {
             int borderColor = dragging ? 0xCCA9D7D0 : 0x66A9D7D0;
-            ctx.fill(cardX - 2, cardY - 2, cardX + cardWidth + 2, cardY + cardHeight + 2, borderColor);
+            ctx.fill(cardX - 2, cardY - 2, cardX + scaledCardWidth + 2, cardY + scaledCardHeight + 2, borderColor);
         }
 
         // ── Live HUD card preview ─────────────────────────────────────────────
-        CropHudClientMod.renderHudCard(ctx, cardX, cardY, cardWidth, cardHeight);
+        CropHudClientMod.renderHudCardScaled(ctx, cardX, cardY, cardWidth, cardHeight,
+                CropHudMod.hudPositionStore().getHudScale());
 
         // ── Background settings panel ─────────────────────────────────────────
         renderBackgroundPanel(ctx, mouseX, mouseY);
+
+        // ── 배경 제거 버튼 (화면 왼쪽 중앙, 위쪽 설정 패널과는 별개) ──────────────
+        renderRemoveBackgroundButton(ctx, mouseX, mouseY);
 
         // ── Position readout (top-right, out of the panel's way) ───────────────
         Text posText = Text.literal(String.format("X: %d  Y: %d", cardX, cardY));
@@ -215,6 +243,14 @@ public class HudEditScreen extends Screen {
                 panelX + 6, opacityLabelY, 0xFFD9C3D6, false);
         drawOpacitySlider(ctx, store.getBackgroundOpacity());
 
+        ctx.drawText(textRenderer, Text.translatable("crophud.hud_bg_editor.size_label",
+                        store.getHudScalePercent()),
+                panelX + 6, sizeLabelY, 0xFFD9C3D6, false);
+        drawSizeSlider(ctx, store.getHudScalePercent());
+
+        drawButton(ctx, mouseX, mouseY, resetPositionY,
+                Text.translatable("crophud.hud_bg_editor.reset_position"));
+
         if (statusMessage != null) {
             ctx.drawText(textRenderer, statusMessage, panelX + 6, statusY, 0xFFE0D4F0, false);
         } else {
@@ -235,6 +271,24 @@ public class HudEditScreen extends Screen {
                 panelX + 6, dropHintY, 0xFF888888, false);
     }
 
+    /** 화면 왼쪽 중앙에 독립적으로 떠 있는 배경 제거/표시 토글 버튼. */
+    private void renderRemoveBackgroundButton(DrawContext ctx, int mouseX, int mouseY) {
+        int y = removeBackgroundButtonY();
+        boolean hovered = isOver(mouseX, mouseY, REMOVE_BG_BUTTON_X, y, REMOVE_BG_BUTTON_WIDTH, BUTTON_HEIGHT);
+        boolean showBackground = CropHudMod.hudPositionStore().isShowBackground();
+
+        ctx.fill(REMOVE_BG_BUTTON_X, y, REMOVE_BG_BUTTON_X + REMOVE_BG_BUTTON_WIDTH, y + BUTTON_HEIGHT,
+                hovered ? 0xFF3D3452 : 0xFF2A2438);
+        Text label = Text.translatable("crophud.hud_bg_editor.remove_background", onOff(!showBackground));
+        int textW = textRenderer.getWidth(label);
+        ctx.drawText(textRenderer, label,
+                REMOVE_BG_BUTTON_X + (REMOVE_BG_BUTTON_WIDTH - textW) / 2, y + 4, 0xFFFDF7FF, false);
+    }
+
+    private int removeBackgroundButtonY() {
+        return (height - BUTTON_HEIGHT) / 2;
+    }
+
     private void drawButton(DrawContext ctx, int mouseX, int mouseY, int y, Text label) {
         boolean hovered = isOver(mouseX, mouseY, panelX + 6, y, PANEL_WIDTH - 12, BUTTON_HEIGHT);
         ctx.fill(panelX + 6, y, panelX + PANEL_WIDTH - 6, y + BUTTON_HEIGHT, hovered ? 0xFF3D3452 : 0xFF2A2438);
@@ -251,6 +305,17 @@ public class HudEditScreen extends Screen {
         ctx.fill(trackX, opacityTrackY, trackX + filledW, opacityTrackY + 4, 0xFFA9D7D0);
         int handleX = trackX + filledW;
         ctx.fill(handleX - 2, opacityTrackY - 4, handleX + 2, opacityTrackY + 8, 0xFFFDF7FF);
+    }
+
+    private void drawSizeSlider(DrawContext ctx, int sizePercent) {
+        int trackX = panelX + 6;
+        int trackW = PANEL_WIDTH - 12;
+        float fraction = (sizePercent - MIN_SIZE_PERCENT) / (float) (MAX_SIZE_PERCENT - MIN_SIZE_PERCENT);
+        ctx.fill(trackX, sizeTrackY, trackX + trackW, sizeTrackY + 4, 0x66FFFFFF);
+        int filledW = Math.round(trackW * fraction);
+        ctx.fill(trackX, sizeTrackY, trackX + filledW, sizeTrackY + 4, 0xFFA9D7D0);
+        int handleX = trackX + filledW;
+        ctx.fill(handleX - 2, sizeTrackY - 4, handleX + 2, sizeTrackY + 8, 0xFFFDF7FF);
     }
 
     // -------------------------------------------------------------------------
@@ -277,15 +342,18 @@ public class HudEditScreen extends Screen {
         } else if (leftMouseDown) {
             if (draggingOpacity) {
                 updateOpacityFromMouse(mouseX);
+            } else if (draggingSize) {
+                updateSizeFromMouse(mouseX);
             } else if (dragging) {
                 int rawX = mouseX - dragOffsetX;
                 int rawY = mouseY - dragOffsetY;
-                cardX = snapX(CropHudClientMod.clamp(rawX, 0, width - cardWidth));
-                cardY = snapY(CropHudClientMod.clamp(rawY, 0, height - cardHeight));
+                cardX = snapX(CropHudClientMod.clamp(rawX, 0, width - scaledCardWidth));
+                cardY = snapY(CropHudClientMod.clamp(rawY, 0, height - scaledCardHeight));
             }
         } else if (wasLeftMouseDown) {
             dragging = false;
             draggingOpacity = false;
+            draggingSize = false;
         }
 
         wasLeftMouseDown = leftMouseDown;
@@ -294,6 +362,10 @@ public class HudEditScreen extends Screen {
     private void handlePressStart(int mouseX, int mouseY) {
         HudPositionStore store = CropHudMod.hudPositionStore();
 
+        if (isOver(mouseX, mouseY, REMOVE_BG_BUTTON_X, removeBackgroundButtonY(), REMOVE_BG_BUTTON_WIDTH, BUTTON_HEIGHT)) {
+            store.setShowBackground(!store.isShowBackground());
+            return;
+        }
         if (isOver(mouseX, mouseY, panelX + 6, toggleImageY, PANEL_WIDTH - 12, BUTTON_HEIGHT)) {
             store.setUseImageBackground(!store.isUseImageBackground());
             return;
@@ -315,6 +387,17 @@ public class HudEditScreen extends Screen {
             updateOpacityFromMouse(mouseX);
             return;
         }
+        if (isOver(mouseX, mouseY, panelX + 6, sizeTrackY - 4, PANEL_WIDTH - 12, 16)) {
+            draggingSize = true;
+            updateSizeFromMouse(mouseX);
+            return;
+        }
+        if (isOver(mouseX, mouseY, panelX + 6, resetPositionY, PANEL_WIDTH - 12, BUTTON_HEIGHT)) {
+            CropHudMod.tracker().setHudAnchor(HudAnchor.TOP_RIGHT);
+            cardX = CropHudClientMod.resolveAnchorX(HudAnchor.TOP_RIGHT, width, scaledCardWidth);
+            cardY = CropHudClientMod.resolveAnchorY(HudAnchor.TOP_RIGHT, height, scaledCardHeight);
+            return;
+        }
 
         // A press that starts inside the settings panel must never be interpreted as a
         // card-drag start, even if the (user-positioned) card visually overlaps the panel.
@@ -332,6 +415,22 @@ public class HudEditScreen extends Screen {
         percent = Math.max(0, Math.min(100, percent));
         if (percent != CropHudMod.hudPositionStore().getBackgroundOpacity()) {
             CropHudMod.hudPositionStore().setBackgroundOpacity(percent);
+        }
+    }
+
+    private void updateSizeFromMouse(int mouseX) {
+        int trackX = panelX + 6;
+        int trackW = PANEL_WIDTH - 12;
+        float fraction = (mouseX - trackX) / (float) trackW;
+        int percent = MIN_SIZE_PERCENT + Math.round(fraction * (MAX_SIZE_PERCENT - MIN_SIZE_PERCENT));
+        percent = Math.max(MIN_SIZE_PERCENT, Math.min(MAX_SIZE_PERCENT, percent));
+        HudPositionStore store = CropHudMod.hudPositionStore();
+        if (percent != store.getHudScalePercent()) {
+            store.setHudScalePercent(percent);
+            updateScaledCardSize();
+            // Keep the card on screen if growing the size would push it past an edge.
+            cardX = CropHudClientMod.clamp(cardX, 0, width  - scaledCardWidth);
+            cardY = CropHudClientMod.clamp(cardY, 0, height - scaledCardHeight);
         }
     }
 
@@ -448,7 +547,7 @@ public class HudEditScreen extends Screen {
      * card-within-screen range when within {@link #SNAP_THRESHOLD} pixels.
      */
     private int snapX(int v) {
-        int rightEdge  = width  - cardWidth;
+        int rightEdge  = width  - scaledCardWidth;
         int centerLine = rightEdge / 2;
         if (Math.abs(v)            <= SNAP_THRESHOLD) return 0;
         if (Math.abs(v - centerLine) <= SNAP_THRESHOLD) return centerLine;
@@ -461,7 +560,7 @@ public class HudEditScreen extends Screen {
      * card-within-screen range when within {@link #SNAP_THRESHOLD} pixels.
      */
     private int snapY(int v) {
-        int bottomEdge = height - cardHeight;
+        int bottomEdge = height - scaledCardHeight;
         int centerLine = bottomEdge / 2;
         if (Math.abs(v)             <= SNAP_THRESHOLD) return 0;
         if (Math.abs(v - centerLine)  <= SNAP_THRESHOLD) return centerLine;
@@ -474,8 +573,8 @@ public class HudEditScreen extends Screen {
     // -------------------------------------------------------------------------
 
     private boolean isOverCard(int mx, int my) {
-        return mx >= cardX && mx <= cardX + cardWidth
-                && my >= cardY && my <= cardY + cardHeight;
+        return mx >= cardX && mx <= cardX + scaledCardWidth
+                && my >= cardY && my <= cardY + scaledCardHeight;
     }
 
     private boolean isOverPanel(double mx, double my) {
