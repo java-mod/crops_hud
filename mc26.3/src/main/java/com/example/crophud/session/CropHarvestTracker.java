@@ -200,9 +200,9 @@ public class CropHarvestTracker {
             Item                               normalAlias =
                     SpecialDropRegistry.getNormalDropAlias(session.currentCropItem);
 
-            int normalNow  = countNormalItems(client.player, session.currentCropItem, specialDef, normalAlias);
-            int specialNow = specialDef != null
-                    ? countSpecialItemsByDef(client.player, specialDef) : 0;
+            scanInventory(client.player, session.currentCropItem, specialDef, normalAlias);
+            int normalNow  = scanNormal;
+            int specialNow = scanSpecial;
 
             boolean withinHarvestWindow = session.isActive()
                     && session.lastHarvestTimeMs > 0L
@@ -242,6 +242,35 @@ public class CropHarvestTracker {
      *
      * <p>The cursor slot is included to avoid counting in-flight drag operations.</p>
      */
+    // 틱마다 재사용하는 스캔 결과(할당 없이 인벤토리를 한 번만 훑는다).
+    private static int scanNormal;
+    private static int scanSpecial;
+
+    /** 일반/특수 수량을 인벤토리·보조손·커서를 한 번만 훑어 scanNormal/scanSpecial에 채운다. */
+    private static void scanInventory(net.minecraft.world.entity.player.Player player, Item item,
+                                      SpecialDropRegistry.SpecialDropDef specialDef, Item normalAlias) {
+        int normal = 0;
+        int special = 0;
+        Inventory inv = player.getInventory();
+        for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+            ItemStack stack = inv.getItem(slot);
+            if (stack.isEmpty()) continue;
+            int count = stack.getCount();
+            if (isNormalCropItem(stack, item, specialDef) || (normalAlias != null && isNormalCropItem(stack, normalAlias, specialDef))) normal += count;
+            else if (specialDef != null && matchesSpecialDef(stack, specialDef)) special += count;
+        }
+        ItemStack off = player.getOffhandItem();
+        ItemStack cursor = player.containerMenu.getCarried();
+        for (ItemStack stack : new ItemStack[]{off, cursor}) {
+            if (stack.isEmpty()) continue;
+            int count = stack.getCount();
+            if (isNormalCropItem(stack, item, specialDef) || (normalAlias != null && isNormalCropItem(stack, normalAlias, specialDef))) normal += count;
+            else if (specialDef != null && matchesSpecialDef(stack, specialDef)) special += count;
+        }
+        scanNormal = normal;
+        scanSpecial = special;
+    }
+
     private static int countNormalItems(net.minecraft.world.entity.player.Player player, Item item,
                                         SpecialDropRegistry.SpecialDropDef specialDef,
                                         Item normalAlias) {
