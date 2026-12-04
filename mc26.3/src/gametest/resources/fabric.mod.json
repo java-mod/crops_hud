@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "crophud-gametest",
+  "version": "1.0.0",
+  "name": "Crop HUD 자동 시험",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": ["com.example.crophud.gametest.CropHudClientTest"]
+  },
+  "depends": {
+    "crophud": "*"
+  }
+}
