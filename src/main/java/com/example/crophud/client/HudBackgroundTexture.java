@@ -92,7 +92,27 @@ final class HudBackgroundTexture {
     // Image loading (lazy, reloads when background.png changes on disk)
     // -------------------------------------------------------------------------
 
+    private static final long CHECK_INTERVAL_MS = 1000L;
+    private static long lastCheckMs = Long.MIN_VALUE;
+    private static boolean lastResult;
+
+    /** 이미지를 새로 만든 직후 호출해 다음 프레임에 바로 다시 읽게 한다. */
+    static void invalidate() {
+        lastCheckMs = Long.MIN_VALUE;
+    }
+
+    /** 파일 상태 확인은 매 프레임이 아니라 일정 간격마다만 한다. */
     private static boolean ensureLoaded() {
+        long now = System.currentTimeMillis();
+        if (lastCheckMs != Long.MIN_VALUE && now - lastCheckMs < CHECK_INTERVAL_MS) {
+            return lastResult;
+        }
+        lastCheckMs = now;
+        lastResult = checkAndLoad();
+        return lastResult;
+    }
+
+    private static boolean checkAndLoad() {
         if (!Files.exists(IMAGE_PATH)) {
             unload();
             loadFailed = false;
