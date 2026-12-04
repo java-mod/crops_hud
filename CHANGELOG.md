@@ -1,5 +1,251 @@
 # 변경 이력
 
+## [v1.0.3] — 2026-12-04
+
+### 📦 변경 사항
+- ✨ feat: HUD 크기(50~200%) 설정 저장 추가
+
+카드 렌더 배율을 hudScalePercent로 저장하고 불러오도록 해 HUD 크기 조절의 기반을 만든다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 마인크래프트 내부 이름 리플렉션 보조 클래스 추가
+
+배포 jar는 intermediary 이름으로 바뀌므로 문자열 리플렉션이 매핑 해석기를 거치도록 공통 헬퍼를 둔다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 버전별 행렬 스택 차이를 흡수하는 HUD 크기 변환 추가
+
+1.21.7 이전 MatrixStack과 이후 Matrix3x2fStack의 이동·확대 호출을 하나로 맞춰 HUD 배율을 적용한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ♻️ refactor: 배경 이미지 텍스처 로딩을 MinecraftReflect 기반으로 정리
+
+클래스·메서드 이름 해석을 공통 헬퍼로 옮겨 배포 환경에서도 배경 이미지가 그려지게 한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: HUD 편집 화면에 크기 슬라이더와 위치 초기화 추가
+
+배경 설정 패널에 크기 슬라이더, 위치 초기화 버튼을 더하고 배율을 반영해 카드를 그리고 스냅한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: /hud size 와 /hud position reset 명령 추가
+
+HUD 크기를 50~200%로 설정·조회하고, 드래그로 옮긴 위치를 기본(우상단)으로 되돌릴 수 있게 한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🐛 fix: 자동완성에 작물 별칭이 중복 표시되던 문제 수정
+
+별칭 전체 대신 작물당 대표 이름만 제안해 같은 작물이 여러 개로 보이지 않게 한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: HUD 카드를 설정한 크기로 그리도록 변경
+
+배율을 적용해 위치를 계산하고 카드를 확대·축소해 그린다. 지원하지 않는 버전에서는 원래 크기로 그린다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: HUD 크기·위치 초기화 영어 문구 추가
+
+크기 슬라이더와 /hud size, 위치 초기화에 쓰는 영어 번역을 추가한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: HUD 크기·위치 초기화 한국어 문구 추가
+
+크기 슬라이더와 /hud size, 위치 초기화에 쓰는 한국어 번역을 추가한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🔧 chore: 26.3 전용 Gradle 설정 추가
+
+1.21.x와 별도 빌드로 분리하기 위해 mc26.3에 독립 settings.gradle을 둔다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🔧 chore: 26.3 빌드 속성 추가
+
+Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.167.0+26.3 기준 버전을 정의한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: Minecraft 26.3 빌드 스크립트 추가
+
+Loom 1.19.6, Java 25, 클라이언트 게임테스트를 설정하고 버전은 CI가 넘긴 값을 쓴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🔧 chore: 26.3용 Gradle 래퍼 추가
+
+Gradle 9.9.3 래퍼와 Java 25 데몬 설정을 추가한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 fabric.mod.json 추가
+
+minecraft ~26.3, Java 25 이상, Fabric Loader 0.20 이상을 요구하도록 선언한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: 26.3 영어 번역 추가
+
+26.3의 키 카테고리 이름(key.category.crophud.main)에 맞춰 영어 문구를 둔다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: 26.3 한국어 번역 추가
+
+26.3의 키 카테고리 이름(key.category.crophud.main)에 맞춰 한국어 문구를 둔다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 모드 초기화 추가
+
+가격·HUD 위치 저장소와 수확 추적기를 클라이언트 시작 시 준비한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 세션 상태 보관 클래스 추가
+
+HUD가 읽는 수확량·활성 시간·예상 수익 등 현재 세션 값을 보관한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3 HUD 등록·키·명령 초기화 구현
+
+HudElementRegistry와 KeyMappingHelper를 직접 써 리플렉션 없이 HUD를 그리고 편집 키를 등록한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 배경 이미지 텍스처 구현
+
+DynamicTexture와 GUI_TEXTURED 파이프라인으로 사용자 배경 이미지를 선형 필터로 그린다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 배경 이미지 가공기 이식
+
+선택한 이미지를 카드 비율에 맞게 잘라 config 폴더에 PNG로 저장한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 HUD 편집 화면 구현
+
+SDL 입력 체계에 맞춰 GLFW 폴링 대신 마우스 이벤트로 드래그·슬라이더를 처리한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 한국어 명령 별칭 정규화 이식
+
+한국어 명령과 하위 명령을 내부 영어 명령으로 바꿔 준다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 /작물가격 명령 이식
+
+작물 가격 설정·조회·목록 명령을 ClientCommands API로 옮긴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 /허드 명령 이식
+
+초기화·위치·편집·배경·대기시간·작물고정·크기 하위 명령을 옮긴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 작물 한국어 이름 이식
+
+작물 아이템별 한국어 이름과 별칭을 Mojang 이름의 Items로 옮긴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 HUD 앵커 이식
+
+프리셋 위치와 표시 이름을 Component 기반으로 옮긴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 HUD 위치·배경·크기 저장소 이식
+
+위치, 배경 색·투명도·이미지 사용, 크기, 일시정지 대기시간을 JSON으로 저장한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 수확 추적기 이식
+
+블록 파괴·사용 이벤트와 인벤토리 증가량으로 수확량과 특수 드랍을 센다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 작물 가격 저장소 이식
+
+작물별 가격을 BuiltInRegistries 기준으로 저장하고 불러온다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 세션 스냅샷 이식
+
+세션 값을 한 번에 담는 불변 레코드를 옮긴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 특수 드랍 정의 이식
+
+작물별 특수 드랍 아이템과 표시 이름 조건을 옮긴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 26.3용 새 버전 안내 이식
+
+접속 시 최신 릴리스 번호만 읽어 채팅에 안내한다. 파일을 내려받거나 설치하지 않는다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✅ test: 26.3 클라이언트 게임테스트 등록
+
+게임테스트 진입점을 fabric.mod.json에 등록한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✅ test: HUD와 편집 화면 렌더 게임테스트 추가
+
+실제 클라이언트로 HUD 카드, 확대, 편집 화면이 그려지는지 확인한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: Windows 자동 설치기 추가
+
+Fabric 로더, 26.3용 Fabric API, 모드를 설치하고 런처 프로필을 만든다. 받은 jar는 GitHub가 알려 주는 SHA-256과 일치할 때만 설치하며 자동 업데이트는 하지 않는다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 설치기 실행용 배치 파일 추가
+
+같은 폴더의 install.ps1만 실행하며 다른 스크립트를 내려받지 않는다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 👷 ci: 26.3 빌드 잡 추가하고 릴리스에 포함
+
+JDK 25로 mc26.3을 빌드해 같은 릴리스에 crophud-<버전>+mc26.3.jar를 올린다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 📝 docs: 26.3 지원, 자동 설치기, 크기 설정 안내 추가
+
+지원 버전 표에 26.3을 더하고 설치기 사용법과 26.3 빌드 방법을 적는다. 모드에 자동 업데이트가 없음을 명시한다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 버전 v1.0.3 빌드 카운터 업데이트 [skip ci]
+
+
 ## [v1.0.2] — 2026-07-22
 
 ### 📦 변경 사항
@@ -25,6 +271,8 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
 Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
 
 - 버전 v1.0.2 빌드 카운터 업데이트 [skip ci]
+
+- CHANGELOG.md v1.0.2 업데이트 [skip ci]
 
 
 ## [v1.0.0] — 2026-07-22
