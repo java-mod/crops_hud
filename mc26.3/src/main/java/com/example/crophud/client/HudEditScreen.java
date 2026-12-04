@@ -40,8 +40,6 @@ public class HudEditScreen extends Screen {
 
     private static final int PANEL_WIDTH = 200;
     private static final int BUTTON_HEIGHT = 16;
-    private static final int REMOVE_BG_BUTTON_WIDTH = 110;
-    private static final int REMOVE_BG_BUTTON_X = 8;
     private static final int SWATCH_SIZE = 14;
     private static final int MIN_SIZE_PERCENT = 50;
     private static final int MAX_SIZE_PERCENT = 200;
@@ -70,6 +68,7 @@ public class HudEditScreen extends Screen {
     private int panelBottom;
     private int toggleImageY;
     private int chooseImageY;
+    private int removeBgY;
     private int colorLabelY;
     private int swatchY;
     private int colorFieldY;
@@ -133,17 +132,18 @@ public class HudEditScreen extends Screen {
 
         int y = panelY + 16;
         toggleImageY = y;                      y += BUTTON_HEIGHT + 4;
-        chooseImageY = y;                      y += BUTTON_HEIGHT + 10;
+        chooseImageY = y;                      y += BUTTON_HEIGHT + 4;
+        removeBgY = y;                         y += BUTTON_HEIGHT + 6;
         colorLabelY = y;                       y += 11;
-        swatchY = y;                           y += SWATCH_SIZE + 5;
-        colorFieldY = y;                       y += 18 + 10;
+        swatchY = y;                           y += SWATCH_SIZE + 3;
+        colorFieldY = y;                       y += 18 + 5;
         opacityLabelY = y;                     y += 11;
-        opacityTrackY = y;                     y += 10;
+        opacityTrackY = y;                     y += 8;
         sizeLabelY = y;                        y += 11;
-        sizeTrackY = y;                        y += 10;
-        resetPositionY = y + 4;                y = resetPositionY + BUTTON_HEIGHT + 4;
-        statusY = y + 4;
-        dropHintY = statusY + 11;
+        sizeTrackY = y;                        y += 8;
+        resetPositionY = y + 2;                y = resetPositionY + BUTTON_HEIGHT + 2;
+        statusY = y + 2;
+        dropHintY = statusY + 10;
         panelBottom = dropHintY + 8;
 
         HudPositionStore store = CropHudMod.hudPositionStore();
@@ -192,14 +192,11 @@ public class HudEditScreen extends Screen {
         }
 
         // ── Live HUD card preview ─────────────────────────────────────────────
-        CropHudClientMod.renderHudCardScaled(ctx, cardX, cardY, cardWidth, cardHeight,
+        CropHudClientMod.renderHudCardScaled(ctx, cardX, cardY, cardWidth,
                 CropHudMod.hudPositionStore().getHudScale());
 
         // ── Background settings panel ─────────────────────────────────────────
         renderBackgroundPanel(ctx, mouseX, mouseY);
-
-        // ── 배경 제거 버튼 (화면 왼쪽 중앙, 위쪽 설정 패널과는 별개) ──────────────
-        renderRemoveBackgroundButton(ctx, mouseX, mouseY);
 
         // ── Position readout (top-right, out of the panel's way) ───────────────
         Component posText = Component.literal(String.format("X: %d  Y: %d", cardX, cardY));
@@ -217,14 +214,19 @@ public class HudEditScreen extends Screen {
     private void renderBackgroundPanel(GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
         HudPositionStore store = CropHudMod.hudPositionStore();
 
-        ctx.fill(panelX - 6, panelY - 6, panelX + PANEL_WIDTH + 6, panelBottom, 0xE01A1622);
-        ctx.fill(panelX - 6, panelY - 6, panelX + PANEL_WIDTH + 6, panelY - 4, 0xFFA9D7D0);
+        ctx.fill(panelX - 6, panelY - 6, panelX + PANEL_WIDTH + 6, panelBottom, 0xEC17131F);
+        ctx.fill(panelX - 6, panelY - 6, panelX + PANEL_WIDTH + 6, panelY - 4, 0xFF6ABF9E);
+        ctx.fill(panelX - 6, panelY - 4, panelX - 5, panelBottom, 0x33FFFFFF);
+        ctx.fill(panelX + PANEL_WIDTH + 5, panelY - 4, panelX + PANEL_WIDTH + 6, panelBottom, 0x33FFFFFF);
+        ctx.fill(panelX - 6, panelBottom - 1, panelX + PANEL_WIDTH + 6, panelBottom, 0x33FFFFFF);
         ctx.text(font, Component.translatable("crophud.hud_bg_editor.title"),
                 panelX + 2, panelY, 0xFFFDF7FF, true);
 
         drawButton(ctx, mouseX, mouseY, toggleImageY, Component.translatable(
                 "crophud.hud_bg_editor.toggle_image", onOff(store.isUseImageBackground())));
         drawButton(ctx, mouseX, mouseY, chooseImageY, Component.translatable("crophud.hud_bg_editor.choose_image"));
+        drawButton(ctx, mouseX, mouseY, removeBgY, Component.translatable(
+                "crophud.hud_bg_editor.remove_background", onOff(!store.isShowBackground())));
 
         ctx.text(font, Component.translatable("crophud.hud_bg_editor.color_label"),
                 panelX + 6, colorLabelY, 0xFFD9C3D6, false);
@@ -232,6 +234,12 @@ public class HudEditScreen extends Screen {
             int sx = panelX + 6 + i * (SWATCH_SIZE + 4);
             ctx.fill(sx, swatchY, sx + SWATCH_SIZE, swatchY + SWATCH_SIZE, 0xFF000000 | PRESET_COLORS[i]);
             ctx.fill(sx, swatchY, sx + SWATCH_SIZE, swatchY + 1, 0x55FFFFFF);
+            if ((store.getBackgroundColor() & 0xFFFFFF) == PRESET_COLORS[i]) {
+                ctx.fill(sx - 1, swatchY - 1, sx + SWATCH_SIZE + 1, swatchY, 0xFFFDF7FF);
+                ctx.fill(sx - 1, swatchY + SWATCH_SIZE, sx + SWATCH_SIZE + 1, swatchY + SWATCH_SIZE + 1, 0xFFFDF7FF);
+                ctx.fill(sx - 1, swatchY, sx, swatchY + SWATCH_SIZE, 0xFFFDF7FF);
+                ctx.fill(sx + SWATCH_SIZE, swatchY, sx + SWATCH_SIZE + 1, swatchY + SWATCH_SIZE, 0xFFFDF7FF);
+            }
         }
 
         ctx.text(font, Component.translatable("crophud.hud_bg_editor.opacity_label",
@@ -267,27 +275,13 @@ public class HudEditScreen extends Screen {
                 panelX + 6, dropHintY, 0xFF888888, false);
     }
 
-    /** 화면 왼쪽 중앙에 독립적으로 떠 있는 배경 제거/표시 토글 버튼. */
-    private void renderRemoveBackgroundButton(GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
-        int y = removeBackgroundButtonY();
-        boolean hovered = isOver(mouseX, mouseY, REMOVE_BG_BUTTON_X, y, REMOVE_BG_BUTTON_WIDTH, BUTTON_HEIGHT);
-        boolean showBackground = CropHudMod.hudPositionStore().isShowBackground();
-
-        ctx.fill(REMOVE_BG_BUTTON_X, y, REMOVE_BG_BUTTON_X + REMOVE_BG_BUTTON_WIDTH, y + BUTTON_HEIGHT,
-                hovered ? 0xFF3D3452 : 0xFF2A2438);
-        Component label = Component.translatable("crophud.hud_bg_editor.remove_background", onOff(!showBackground));
-        int textW = font.width(label);
-        ctx.text(font, label,
-                REMOVE_BG_BUTTON_X + (REMOVE_BG_BUTTON_WIDTH - textW) / 2, y + 4, 0xFFFDF7FF, false);
-    }
-
-    private int removeBackgroundButtonY() {
-        return (height - BUTTON_HEIGHT) / 2;
-    }
-
     private void drawButton(GuiGraphicsExtractor ctx, int mouseX, int mouseY, int y, Component label) {
         boolean hovered = isOver(mouseX, mouseY, panelX + 6, y, PANEL_WIDTH - 12, BUTTON_HEIGHT);
-        ctx.fill(panelX + 6, y, panelX + PANEL_WIDTH - 6, y + BUTTON_HEIGHT, hovered ? 0xFF3D3452 : 0xFF2A2438);
+        int bx = panelX + 6;
+        int bw = PANEL_WIDTH - 12;
+        ctx.fill(bx, y, bx + bw, y + BUTTON_HEIGHT, hovered ? 0xFF44395C : 0xFF2A2438);
+        ctx.fill(bx, y, bx + bw, y + 1, hovered ? 0x66FFFFFF : 0x33FFFFFF);
+        ctx.fill(bx, y + BUTTON_HEIGHT - 1, bx + bw, y + BUTTON_HEIGHT, 0x33000000);
         int textW = font.width(label);
         ctx.text(font, label,
                 panelX + 6 + (PANEL_WIDTH - 12 - textW) / 2, y + 4, 0xFFFDF7FF, false);
@@ -366,7 +360,7 @@ public class HudEditScreen extends Screen {
     private void handlePressStart(int mouseX, int mouseY) {
         HudPositionStore store = CropHudMod.hudPositionStore();
 
-        if (isOver(mouseX, mouseY, REMOVE_BG_BUTTON_X, removeBackgroundButtonY(), REMOVE_BG_BUTTON_WIDTH, BUTTON_HEIGHT)) {
+        if (isOver(mouseX, mouseY, panelX + 6, removeBgY, PANEL_WIDTH - 12, BUTTON_HEIGHT)) {
             store.setShowBackground(!store.isShowBackground());
             return;
         }
@@ -504,6 +498,7 @@ public class HudEditScreen extends Screen {
             String error = HudBackgroundImageProcessor.process(path, width, height);
             Minecraft.getInstance().execute(() -> {
                 if (error == null) {
+                    HudBackgroundTexture.invalidate();
                     CropHudMod.hudPositionStore().setUseImageBackground(true);
                     statusMessage = Component.translatable("crophud.hud_bg_editor.processed");
                 } else {
@@ -524,6 +519,7 @@ public class HudEditScreen extends Screen {
         // Persist the final position as a custom pixel offset.
         // (Background settings already persist immediately, per change, via HudPositionStore.)
         CropHudMod.hudPositionStore().setCustomPosition(cardX, cardY);
+        CropHudMod.hudPositionStore().flush();
         super.onClose();
     }
 
