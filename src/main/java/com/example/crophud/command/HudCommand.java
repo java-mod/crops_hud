@@ -8,6 +8,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -22,8 +23,10 @@ import net.minecraft.text.Text;
  * <pre>
  *   /hud reset                  — reset the current harvest session
  *   /hud position <anchor>      — set HUD position to a preset anchor
+ *   /hud position reset         — reset HUD position back to the default (top-right)
+ *   /hud size <50-200>          — set HUD render scale as a percentage
  *   /hud edit                   — open the drag-and-drop HUD editor, which also has a
- *                                  live panel for background color/opacity/image
+ *                                  live panel for background color/opacity/image/size
  *   /hud background on|off      — toggle the card background
  *   /hud background color <hex> — set the background color (RRGGBB)
  *   /hud background opacity <n> — set the background opacity (0–100)
@@ -44,13 +47,13 @@ public final class HudCommand {
             (context, builder) -> CommandSource.suggestMatching(CropNaming.koreanCommandNames(), builder);
 
     public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
-        dispatcher.register(buildRoot("hud",  "reset", "position", "edit", "background", "pause", "lockcrop"));
-        dispatcher.register(buildRoot("허드", "초기화", "위치",     "편집", "배경",        "대기시간", "작물고정"));
+        dispatcher.register(buildRoot("hud",  "reset", "position", "edit", "background", "pause", "lockcrop", "size"));
+        dispatcher.register(buildRoot("허드", "초기화", "위치",     "편집", "배경",        "대기시간", "작물고정", "크기"));
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> buildRoot(
             String root, String resetLit, String positionLit, String editLit, String bgLit,
-            String pauseLit, String lockCropLit) {
+            String pauseLit, String lockCropLit, String sizeLit) {
         return ClientCommandManager.literal(root)
                 .executes(ctx -> {
                     ctx.getSource().sendFeedback(Text.translatable("crophud.command.hud.usage"));
@@ -61,7 +64,8 @@ public final class HudCommand {
                 .then(buildEdit(editLit))
                 .then(buildBackground(bgLit))
                 .then(buildPause(pauseLit))
-                .then(buildLockCrop(lockCropLit));
+                .then(buildLockCrop(lockCropLit))
+                .then(buildSize(sizeLit));
     }
 
     // /hud reset
@@ -81,6 +85,10 @@ public final class HudCommand {
                     ctx.getSource().sendFeedback(Text.translatable("crophud.command.hud.position_usage"));
                     return 1;
                 })
+                .then(ClientCommandManager.literal("reset")
+                        .executes(HudCommand::executePositionReset))
+                .then(ClientCommandManager.literal("초기화")
+                        .executes(HudCommand::executePositionReset))
                 .then(ClientCommandManager.argument("anchor", StringArgumentType.greedyString())
                         .suggests(POSITION_SUGGESTIONS)
                         .executes(ctx -> {
@@ -96,6 +104,14 @@ public final class HudCommand {
                                     "crophud.command.hud.position_set", anchor.displayName()));
                             return 1;
                         }));
+    }
+
+    // /hud position reset — back to the default anchor (top-right), clearing any custom drag position
+    private static int executePositionReset(CommandContext<FabricClientCommandSource> ctx) {
+        CropHudMod.tracker().setHudAnchor(HudAnchor.TOP_RIGHT);
+        ctx.getSource().sendFeedback(Text.translatable(
+                "crophud.command.hud.position_set", HudAnchor.TOP_RIGHT.displayName()));
+        return 1;
     }
 
     // /hud edit  — scheduled for the next tick so the chat screen closes first
@@ -290,6 +306,25 @@ public final class HudCommand {
                             ctx.getSource().sendFeedback(Text.translatable(
                                     "crophud.command.hud.background_image_set",
                                     Text.translatable("crophud.command.hud.background_off")));
+                            return 1;
+                        }));
+    }
+
+    // /hud size <50-200>  — sets the HUD card render scale as a percentage
+    private static LiteralArgumentBuilder<FabricClientCommandSource> buildSize(String lit) {
+        return ClientCommandManager.literal(lit)
+                .executes(ctx -> {
+                    int current = CropHudMod.hudPositionStore().getHudScalePercent();
+                    ctx.getSource().sendFeedback(Text.translatable(
+                            "crophud.command.hud.size_status", current));
+                    return 1;
+                })
+                .then(ClientCommandManager.argument("percent", IntegerArgumentType.integer(50, 200))
+                        .executes(ctx -> {
+                            int percent = IntegerArgumentType.getInteger(ctx, "percent");
+                            CropHudMod.hudPositionStore().setHudScalePercent(percent);
+                            ctx.getSource().sendFeedback(Text.translatable(
+                                    "crophud.command.hud.size_set", percent));
                             return 1;
                         }));
     }
