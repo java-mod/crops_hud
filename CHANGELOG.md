@@ -1,5 +1,71 @@
 # 변경 이력
 
+## [v1.0.4] — 2026-12-04
+
+### 📦 변경 사항
+- ⚡ perf: HUD 설정 저장을 지연·원자적 쓰기로 바꿔 슬라이더 조작 시 파일 쓰기 폭주 방지
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ⚡ perf: 배경 이미지 파일 상태 확인을 매 프레임에서 1초 간격으로 제한
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 💄 style: HUD 카드 렌더러 분리, 상태 알약·시간당 수익·그림자·그라데이션 적용과 표시값 캐시
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ♻️ refactor: HUD 그리기를 HudRenderer로 위임하고 설정 저장 시점(틱·접속 종료·게임 종료) 연결
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 💄 style: 편집 화면의 배경 제거 버튼을 패널 안으로 옮기고 패널 스타일·간격 개선
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: 시간당 수익 문구 추가(영어)
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: 시간당 수익 문구 추가(한국어)
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ⚡ perf: HUD 설정 저장을 지연·원자적 쓰기로 바꿔 슬라이더 조작 시 파일 쓰기 폭주 방지
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ⚡ perf: 배경 이미지 파일 상태 확인을 매 프레임에서 1초 간격으로 제한
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 💄 style: HUD 카드 렌더러 분리, 상태 알약·시간당 수익·그림자·그라데이션 적용과 표시값 캐시
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ♻️ refactor: HUD 그리기를 HudRenderer로 위임하고 설정 저장 시점(틱·접속 종료·게임 종료) 연결
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 💄 style: 편집 화면의 배경 제거 버튼을 패널 안으로 옮기고 패널 스타일·간격 개선
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: 시간당 수익 문구 추가(영어)
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: 시간당 수익 문구 추가(한국어)
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ⚡ perf: 틱마다 두 번 훑던 인벤토리 스캔을 한 번으로 통합
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 버전 v1.0.4 빌드 카운터 업데이트 [skip ci]
+
+
 ## [v1.0.3] — 2026-12-04
 
 ### 📦 변경 사항
@@ -244,6 +310,8 @@ Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
 Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
 
 - 버전 v1.0.3 빌드 카운터 업데이트 [skip ci]
+
+- CHANGELOG.md v1.0.3 업데이트 [skip ci]
 
 
 ## [v1.0.2] — 2026-07-22
