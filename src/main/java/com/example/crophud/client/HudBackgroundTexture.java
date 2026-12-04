@@ -2,7 +2,6 @@ package com.example.crophud.client;
 
 import com.example.crophud.CropHudMod;
 import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.MappingResolver;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.texture.NativeImage;
@@ -34,20 +33,10 @@ import java.util.function.Supplier;
  * label {@code Supplier<String>} parameter in 1.21.5. Both are resolved once via
  * reflection, mirroring the compat pattern already used for HUD layer registration.</p>
  *
- * <p><b>Important:</b> {@code net.minecraft.*} class/member names used in reflection here
- * must go through {@link FabricLoader}'s {@link MappingResolver}, keyed by their stable
- * <em>intermediary</em> IDs (e.g. {@code net.minecraft.class_1921}, {@code method_62277}) —
- * looked up once from the local Yarn mapping files this mod is built against — rather than
- * plain string literals like {@code "net.minecraft.client.render.RenderLayer"}. A raw
- * {@code Class.forName("net.minecraft.client.render.RenderLayer")} only happens to resolve
- * in a Loom dev environment (which runs under "named"/Yarn mappings); in a real launched
- * game, Fabric Loader remaps this mod's own compiled references from named to intermediary
- * at build time via {@code remapJar}, but a bare string in {@code Class.forName} is opaque to
- * that remapper and is never rewritten — so at runtime no class has that literal name and it
- * throws {@code ClassNotFoundException}. Class references that ARE ordinary compile-time type
- * references (like {@code DrawContext.class} or {@code NativeImageBackedTexture.class} used
- * elsewhere in this file) don't have this problem, since remapJar rewrites those correctly;
- * only bare reflective name strings need MappingResolver.</p>
+ * <p>{@code net.minecraft.*} names used in that reflection go through {@link MinecraftReflect}
+ * (see its class doc for why a bare {@code Class.forName("net.minecraft...")} string fails in
+ * a launched game); {@code DrawContext.class} and {@code NativeImageBackedTexture.class} are
+ * ordinary compile-time references and don't need it.</p>
  */
 final class HudBackgroundTexture {
     private static final Identifier TEXTURE_ID = Identifier.of("crophud", "custom_background");
@@ -170,7 +159,7 @@ final class HudBackgroundTexture {
      */
     private static void applyBilinearFilter(NativeImageBackedTexture texture) {
         try {
-            String runtimeName = mapMethodName("net.minecraft.class_1044", "method_4527", "(ZZ)V");
+            String runtimeName = MinecraftReflect.mapMethodName("net.minecraft.class_1044", "method_4527", "(ZZ)V");
             Method setFilter = texture.getClass().getMethod(runtimeName, boolean.class, boolean.class);
             setFilter.invoke(texture, true, false);
         } catch (Exception ignored) {
@@ -225,12 +214,13 @@ final class HudBackgroundTexture {
 
     /** 1.21.7+: {@code net.minecraft.client.gl.RenderPipelines} (intermediary {@code class_10799}). */
     private static void resolveModernPipeline() throws Exception {
-        Class<?> pipelinesClass = resolveClass("net.minecraft.client.gl.RenderPipelines", "net.minecraft.class_10799");
+        Class<?> pipelinesClass = MinecraftReflect.resolveClass(
+                "net.minecraft.client.gl.RenderPipelines", "net.minecraft.class_10799");
         // The GUI_TEXTURED field's type, com.mojang.blaze3d.pipeline.RenderPipeline, is part of
         // Mojang's separate (unobfuscated) blaze3d library, so it keeps its real name in every
         // mapping namespace — safe to Class.forName directly, unlike net.minecraft.* classes.
         Class<?> pipelineClass = Class.forName("com.mojang.blaze3d.pipeline.RenderPipeline");
-        String fieldName = mapFieldName("net.minecraft.class_10799", "field_56883",
+        String fieldName = MinecraftReflect.mapFieldName("net.minecraft.class_10799", "field_56883",
                 "Lcom/mojang/blaze3d/pipeline/RenderPipeline;");
         Field guiTexturedField = pipelinesClass.getField(fieldName);
 
@@ -240,8 +230,9 @@ final class HudBackgroundTexture {
 
     /** Pre-1.21.7: {@code net.minecraft.client.render.RenderLayer} (intermediary {@code class_1921}). */
     private static void resolveLegacyRenderLayer() throws Exception {
-        Class<?> renderLayerClass = resolveClass("net.minecraft.client.render.RenderLayer", "net.minecraft.class_1921");
-        String methodName = mapMethodName("net.minecraft.class_1921", "method_62277",
+        Class<?> renderLayerClass = MinecraftReflect.resolveClass(
+                "net.minecraft.client.render.RenderLayer", "net.minecraft.class_1921");
+        String methodName = MinecraftReflect.mapMethodName("net.minecraft.class_1921", "method_62277",
                 "(Lnet/minecraft/class_2960;)Lnet/minecraft/class_1921;");
         Method guiTextured = renderLayerClass.getMethod(methodName, Identifier.class);
 
@@ -294,33 +285,5 @@ final class HudBackgroundTexture {
             }
         }
         throw new NoSuchMethodException("Unable to find 13-arg DrawContext#drawTexture for " + firstParamType);
-    }
-
-    // -------------------------------------------------------------------------
-    // MappingResolver helpers — see the class-level doc comment for why these,
-    // rather than plain Class.forName/getMethod with named-mapping strings, are
-    // required for reflection against net.minecraft.* members.
-    // -------------------------------------------------------------------------
-
-    private static Class<?> resolveClass(String namedName, String intermediaryName) throws ClassNotFoundException {
-        MappingResolver resolver = FabricLoader.getInstance().getMappingResolver();
-        String runtimeName = resolver.mapClassName("intermediary", intermediaryName);
-        try {
-            return Class.forName(runtimeName);
-        } catch (ClassNotFoundException e) {
-            // Fall back to the named form in case this environment's resolver has no
-            // intermediary mapping data (e.g. an unusual dev setup) but does recognize named.
-            return Class.forName(resolver.mapClassName("named", namedName));
-        }
-    }
-
-    private static String mapMethodName(String ownerIntermediary, String nameIntermediary, String descriptorIntermediary) {
-        return FabricLoader.getInstance().getMappingResolver()
-                .mapMethodName("intermediary", ownerIntermediary, nameIntermediary, descriptorIntermediary);
-    }
-
-    private static String mapFieldName(String ownerIntermediary, String nameIntermediary, String descriptorIntermediary) {
-        return FabricLoader.getInstance().getMappingResolver()
-                .mapFieldName("intermediary", ownerIntermediary, nameIntermediary, descriptorIntermediary);
     }
 }
