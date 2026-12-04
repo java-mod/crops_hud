@@ -254,9 +254,31 @@ public class CropHudClientMod implements ClientModInitializer {
         if (client.currentScreen instanceof HudEditScreen) return;
 
         int cardWidth = computeCardWidth(client);
+        float scale = CropHudMod.hudPositionStore().getHudScale();
+        int scaledWidth  = Math.round(cardWidth * scale);
+        int scaledHeight = Math.round(CARD_HEIGHT * scale);
         int[] pos = resolvePosition(drawContext.getScaledWindowWidth(),
-                drawContext.getScaledWindowHeight(), cardWidth, CARD_HEIGHT);
-        renderHudCard(drawContext, pos[0], pos[1], cardWidth, CARD_HEIGHT);
+                drawContext.getScaledWindowHeight(), scaledWidth, scaledHeight);
+        renderHudCardScaled(drawContext, pos[0], pos[1], cardWidth, CARD_HEIGHT, scale);
+    }
+
+    /**
+     * Draws the HUD card at (x, y) scaled by {@code scale} around its top-left corner — i.e.
+     * (x, y) is where the scaled card's corner ends up, and {@code cardWidth}/{@code cardHeight}
+     * are the unscaled logical content size. Falls back to an unscaled draw if this Minecraft
+     * version's matrix-stack API isn't supported by {@link HudMatrixCompat} (see its doc).
+     */
+    static void renderHudCardScaled(DrawContext ctx, int x, int y, int cardWidth, int cardHeight, float scale) {
+        if (scale == 1.0f) {
+            renderHudCard(ctx, x, y, cardWidth, cardHeight);
+            return;
+        }
+        if (!HudMatrixCompat.push(ctx, x, y, scale)) {
+            renderHudCard(ctx, x, y, cardWidth, cardHeight);
+            return;
+        }
+        renderHudCard(ctx, 0, 0, cardWidth, cardHeight);
+        HudMatrixCompat.pop(ctx);
     }
 
     // -------------------------------------------------------------------------
