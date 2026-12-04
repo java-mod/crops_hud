@@ -31,6 +31,9 @@ final class HudBackgroundTexture {
     private static int imageWidth;
     private static int imageHeight;
     private static FileTime loadedMtime;
+    private static final long CHECK_INTERVAL_MS = 1000L;
+    private static long lastCheckMs = Long.MIN_VALUE;
+    private static boolean lastResult;
 
     private static volatile String lastError;
 
@@ -63,7 +66,23 @@ final class HudBackgroundTexture {
         return cause.getClass().getSimpleName() + (message != null ? ": " + message : "");
     }
 
+    /** 이미지를 새로 만든 직후 호출해 다음 프레임에 바로 다시 읽게 한다. */
+    static void invalidate() {
+        lastCheckMs = Long.MIN_VALUE;
+    }
+
+    /** 파일 상태 확인은 매 프레임이 아니라 일정 간격마다만 한다. */
     private static boolean ensureLoaded() {
+        long now = net.minecraft.util.Util.getMillis();
+        if (lastCheckMs != Long.MIN_VALUE && now - lastCheckMs < CHECK_INTERVAL_MS) {
+            return lastResult;
+        }
+        lastCheckMs = now;
+        lastResult = checkAndLoad();
+        return lastResult;
+    }
+
+    private static boolean checkAndLoad() {
         if (!Files.exists(IMAGE_PATH)) {
             unload();
             loadedMtime = null;
