@@ -329,15 +329,7 @@
 - 예전 습관대로 `/수확세션`, `/harvestsession` 계열 명령을 입력해도 내부적으로 `/hud` 계열로 정규화됩니다.
 - 문서는 현재 코드 기준으로 작성되었으며, 변경 이력은 [`CHANGELOG.md`](./CHANGELOG.md)에서 확인할 수 있습니다.
 
-## 자동 설치기 (Windows)
-
-`installer/install.bat`(또는 `install.ps1`)을 실행하면 Fabric 로더, (26.3만) Fabric API, 이 모드를 한 번에 설치하고
-마인크래프트 런처에 `작물 HUD <버전>` 프로필을 만듭니다. 게임 폴더는 `.minecraft\crophud-<버전>`을 따로 씁니다.
-
-- 설치기 옆에 같은 버전의 `crophud-*+mc<버전>.jar`가 있으면 그 파일을, 없으면 이 저장소의
-  [GitHub Releases](https://github.com/java-mod/crops_hud/releases)에서 받습니다. 받은 파일은 GitHub가 알려 주는 SHA-256과 같을 때만 설치합니다.
-- 설치기는 `install.ps1` 한 개로 이루어져 있고, 다른 스크립트를 내려받아 실행하지 않습니다.
-- **모드 자체에는 자동 업데이트가 없습니다.** 새 버전이 나오면 설치기를 다시 실행하세요.
+> 모드 자체에는 자동 업데이트가 없습니다. 새 버전이 나오면 Releases에서 직접 받아 교체하세요.
 
 ## 26.3 빌드
 
