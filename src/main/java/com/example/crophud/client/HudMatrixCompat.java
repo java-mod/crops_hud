@@ -41,10 +41,12 @@ final class HudMatrixCompat {
      * the caller should fall back to drawing unscaled).
      */
     static boolean push(DrawContext ctx, float x, float y, float scale) {
-        if (!resolveCompat()) return false;
+        Object matrices = ctx.getMatrices();
+        if (!resolveCompat(matrices)) return false;
+        boolean pushed = false;
         try {
-            Object matrices = ctx.getMatrices();
             pushMethod.invoke(matrices);
+            pushed = true;
             if (modern) {
                 translateMethod.invoke(matrices, x, y);
                 scaleMethod.invoke(matrices, scale, scale);
@@ -55,6 +57,13 @@ final class HudMatrixCompat {
             return true;
         } catch (Exception e) {
             CropHudMod.LOGGER.error("Failed to apply HUD scale transform", e);
+            // 일부만 적용된 변환이 남지 않도록 push했다면 되돌린다.
+            if (pushed) {
+                try {
+                    popMethod.invoke(matrices);
+                } catch (Exception ignored) {
+                }
+            }
             return false;
         }
     }
@@ -68,14 +77,22 @@ final class HudMatrixCompat {
         }
     }
 
-    private static boolean resolveCompat() {
+    /**
+     * 실제 getMatrices() 반환 객체의 타입으로 API를 고른다. JOML의 Matrix3x2fStack 클래스는
+     * 1.21.4/1.21.5에도 들어 있어서 "클래스가 있나"만 보면 구버전을 신버전으로 잘못 판정해
+     * 크기 변환이 조용히 실패했다.
+     */
+    private static boolean resolveCompat(Object matrices) {
         if (compatResolved) return pushMethod != null;
         compatResolved = true;
 
         try {
-            resolveModern();
-            modern = true;
-            return true;
+            Class<?> modernClass = Class.forName("org.joml.Matrix3x2fStack");
+            if (modernClass.isInstance(matrices)) {
+                resolveModern();
+                modern = true;
+                return true;
+            }
         } catch (Exception ignored) {
             CropHudMod.LOGGER.info("Matrix3x2fStack-based HUD scaling unavailable; trying legacy MatrixStack API");
         }
