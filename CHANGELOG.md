@@ -1,5 +1,29 @@
 # 변경 이력
 
+## [v1.0.5] — 2026-12-05
+
+### 📦 변경 사항
+- 📝 docs: 자동 설치기 안내 삭제, 자동 업데이트 없음 문구만 유지 [skip ci]
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🔥 remove: 설치기 실행용 배치 파일 제거 [skip ci]
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🔥 remove: 자동 설치기 스크립트 제거 [skip ci]
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🐛 fix: 1.21.4·1.21.5에서 HUD 크기 조절이 적용되지 않던 문제 수정
+
+JOML Matrix3x2fStack 클래스가 구버전에도 있어 행렬 API를 잘못 판정했다. getMatrices() 반환 객체의 실제 타입으로 판정하고, 변환이 일부만 적용되면 되돌린다. 1.21.4~1.21.11 클라이언트 게임테스트로 100/150/60% 폭이 1:1.5:0.6임을 확인했다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 버전 v1.0.5 빌드 카운터 업데이트 [skip ci]
+
+
 ## [v1.0.4] — 2026-12-04
 
 ### 📦 변경 사항
@@ -64,6 +88,8 @@ Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
 Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
 
 - 버전 v1.0.4 빌드 카운터 업데이트 [skip ci]
+
+- CHANGELOG.md v1.0.4 업데이트 [skip ci]
 
 
 ## [v1.0.3] — 2026-12-04
