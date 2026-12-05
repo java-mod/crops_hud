@@ -17,7 +17,7 @@ import java.math.BigDecimal;
  * 상태 색은 활성(초록)·일시정지(주황) 점과 상단 강조선으로만 쓰고, 나머지는 은은한 톤으로 둔다.</p>
  */
 final class HudRenderer {
-    static final int CARD_HEIGHT = 92;
+    static final int CARD_HEIGHT = 82;
     private static final int PAD_X = 8;
     private static final int HEADER_H = 22;
     private static final int ROW_H = 10;
@@ -42,14 +42,13 @@ final class HudRenderer {
             Component.translatable("crophud.hud.special_label"),
             Component.translatable("crophud.hud.active_label"),
             Component.translatable("crophud.hud.value_label"),
-            Component.translatable("crophud.hud.rate_label"),
     };
-    private static final int[] VALUE_COLORS = {0xFFFDF7FF, 0xFFE7F4FF, 0xFFE7F4FF, 0xFFFFF1B8, 0xFFB7FF9C, 0xFF8FD8FF};
+    private static final int[] VALUE_COLORS = {0xFFFDF7FF, 0xFFE7F4FF, 0xFFE7F4FF, 0xFFFFF1B8, 0xFFB7FF9C};
     private static final int SPECIAL_ACTIVE_COLOR = 0xFFFFD080;
 
     // 캐시: 입력 값이 같으면 이전에 만든 문자열·폭을 그대로 쓴다.
-    private static final Component[] values = new Component[6];
-    private static final int[] valueWidths = new int[6];
+    private static final Component[] values = new Component[5];
+    private static final int[] valueWidths = new int[5];
     private static long cachedSeconds = -1;
     private static int cachedUnits = Integer.MIN_VALUE;
     private static int cachedSpecials = Integer.MIN_VALUE;
@@ -119,11 +118,6 @@ final class HudRenderer {
         values[2] = Component.literal(String.valueOf(specials));
         values[3] = Component.literal(CropHudClientMod.formatDuration(seconds * 1000L));
         values[4] = Component.literal(CropHudClientMod.formatInteger(total == null ? BigDecimal.ZERO : total));
-
-        // 시간당 수익: 10초 미만은 값이 튀므로 0으로 둔다.
-        BigDecimal t0 = total == null ? BigDecimal.ZERO : total;
-        BigDecimal perHour = seconds >= 10 ? t0.multiply(BigDecimal.valueOf(3600L)).divide(BigDecimal.valueOf(seconds), 0, java.math.RoundingMode.DOWN) : BigDecimal.ZERO;
-        values[5] = Component.literal(CropHudClientMod.formatInteger(perHour));
 
         int rowsW = 0;
         for (int i = 0; i < values.length; i++) {
