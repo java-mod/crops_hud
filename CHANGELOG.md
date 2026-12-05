@@ -1,5 +1,47 @@
 # 변경 이력
 
+## [v1.0.11] — 2026-12-05
+
+### 📦 변경 사항
+- 🔥 remove: HUD 시간당 수익 행 다시 제거(1.21.x)
+
+3월에 뺀 시간당 수익 행이 12월 HUD 카드 렌더러 분리 때 다시 들어갔다. 행과 계산을 지우고 카드 높이를 92에서 82로 줄인다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🔥 remove: HUD 시간당 수익 행 다시 제거(26.3)
+
+1.21.x와 같이 시간당 수익 행과 계산을 지우고 카드 높이를 92에서 82로 줄인다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: 쓰지 않는 시간당 수익 문구 제거(한국어, 1.21.x)
+
+HUD에서 시간당 수익 행을 뺐으므로 rate_label·value_per_hour_label 문구를 지운다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: 쓰지 않는 시간당 수익 문구 제거(영어, 1.21.x)
+
+HUD에서 시간당 수익 행을 뺐으므로 rate_label·value_per_hour_label 문구를 지운다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: 쓰지 않는 시간당 수익 문구 제거(한국어, 26.3)
+
+HUD에서 시간당 수익 행을 뺐으므로 rate_label·value_per_hour_label 문구를 지운다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🌐 i18n: 쓰지 않는 시간당 수익 문구 제거(영어, 26.3)
+
+HUD에서 시간당 수익 행을 뺐으므로 rate_label·value_per_hour_label 문구를 지운다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 버전 v1.0.11 빌드 카운터 업데이트 [skip ci]
+
+
 ## [v1.0.10] — 2026-12-05
 
 ### 📦 변경 사항
@@ -10,6 +52,8 @@
 Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
 
 - 버전 v1.0.10 빌드 카운터 업데이트 [skip ci]
+
+- CHANGELOG.md v1.0.10 업데이트 [skip ci]
 
 
 ## [v1.0.5] — 2026-12-05
