@@ -1,5 +1,17 @@
 # 변경 이력
 
+## [v1.0.10] — 2026-12-05
+
+### 📦 변경 사항
+- 🔖 chore: 빌드 번호를 기존 릴리스 v1.0.9 다음(1.0.10)으로 맞춤
+
+기존 v1.0.6~v1.0.9 릴리스와 번호가 겹치지 않고 최신 릴리스가 되도록 카운터를 올린다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 버전 v1.0.10 빌드 카운터 업데이트 [skip ci]
+
+
 ## [v1.0.5] — 2026-12-05
 
 ### 📦 변경 사항
@@ -22,6 +34,8 @@ JOML Matrix3x2fStack 클래스가 구버전에도 있어 행렬 API를 잘못 �
 Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
 
 - 버전 v1.0.5 빌드 카운터 업데이트 [skip ci]
+
+- CHANGELOG.md v1.0.5 업데이트 [skip ci]
 
 
 ## [v1.0.4] — 2026-12-04
