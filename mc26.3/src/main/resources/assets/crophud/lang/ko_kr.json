@@ -7,9 +7,7 @@
   "crophud.hud.units_label": "수확량",
   "crophud.hud.special_label": "특수",
   "crophud.hud.active_label": "활성 시간",
-  "crophud.hud.rate_label": "시간당",
   "crophud.hud.value_label": "예상 수익",
-  "crophud.hud.value_per_hour_label": "시간당 수익",
   "crophud.hud.status.active": "수확 중",
   "crophud.hud.status.paused": "일시정지",
 
