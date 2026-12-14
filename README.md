@@ -1,6 +1,6 @@
 # Crop Harvest Session HUD
 
-> Minecraft 26.3 ~ 26.4 / Fabric
+> Minecraft 26.2 ~ 26.4 / Fabric
 > 클라이언트 전용 모드
 
 작물 수확 중인 세션 정보를 HUD로 표시하는 Fabric 클라이언트 모드입니다.  
@@ -34,6 +34,7 @@
 
 | Minecraft 버전 | Fabric Loader 요구 버전 |
 |----------------|------------------------|
+| `26.2`         | `>= 0.20.0` (Java 25, Fabric API 필요) |
 | `26.3`         | `>= 0.20.0` (Java 25, Fabric API 필요) |
 | `26.4`         | `>= 0.20.0` (Java 25, Fabric API 필요, 26.4.x 공용) |
 
@@ -41,6 +42,7 @@
 
 배포 파일 예시:
 
+- `crophud-1.0.12+mc26.2.jar`
 - `crophud-1.0.12+mc26.3.jar`
 - `crophud-1.0.12+mc26.4.jar`
 
@@ -237,6 +239,7 @@ Mojang 이름, Java 25 프로젝트입니다. 버전은 `-Pmc=`로 고르고(기
 
 ```bash
 ./gradlew build                        # build/libs/crophud-<버전>+mc26.3.jar
+./gradlew build -Pmc=26.2              # build/libs/crophud-<버전>+mc26.2.jar
 ./gradlew build -Pmc=26.4              # build/libs/crophud-<버전>+mc26.4.jar (26.4.x 공용)
 ./gradlew runClientGameTest -Pmc=26.4  # HUD·편집 화면을 실제 클라이언트로 띄워 스크린샷 확인
 ```
@@ -245,7 +248,7 @@ Mojang 이름, Java 25 프로젝트입니다. 버전은 `-Pmc=`로 고르고(기
 
 ### CI 릴리즈 방식
 
-- PR / 일반 검증: 26.3·26.4를 각각 빌드
+- PR / 일반 검증: 26.2·26.3·26.4를 각각 빌드
 - `main` 브랜치 반영 시: 버전별 JAR를 모두 만들어 하나의 릴리즈에 함께 올립니다(버전 번호는 `gradle.properties`의 `mod_version_base` + `build_counter.txt`)
 
 ## 업데이트 정책
