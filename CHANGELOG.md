@@ -1,5 +1,95 @@
 # 변경 이력
 
+## [v1.0.12] — 2026-12-14
+
+### 📦 변경 사항
+- 🔥 remove: Minecraft 1.21.x 프로젝트 삭제
+
+1.21.x 지원을 v1.0.11을 마지막으로 끝내므로 루트의 Yarn 기반 1.21.x 소스와 빌드 설정을 지운다. 이후 26.x판을 루트로 옮긴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🚚 move: 26.x 프로젝트를 mc26.3에서 저장소 루트로 이동
+
+1.21.x를 지웠으므로 26.x판이 이 저장소의 유일한 프로젝트다. 하위 폴더 없이 루트에서 빌드하도록 파일을 그대로 옮긴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: Minecraft 26.3·26.4 여러 버전 빌드 스크립트 추가
+
+-Pmc=26.3|26.4로 버전을 고르고, 소스의 //#if 주석으로 버전마다 다른 줄을 걸러 build/pp에 옮긴 사본을 컴파일한다. 한 소스로 버전별 jar를 만들기 위해서다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🔧 config: Loom 1.20.2로 올리고 여러 버전 빌드 적용
+
+Loom 1.19.6은 26.4 설정에 실패한다. mc.gradle을 적용하고, 소스 jar가 전처리한 소스를 묶도록 순서를 맞춘다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 📝 docs: gradle.properties 설명을 26.3·26.4 기준으로 수정
+
+1.21.x 폴더 안내를 지우고 -Pmc로 다른 버전을 고른다는 설명으로 바꾼다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✨ feat: 명령 자동 완성 도우미 추가
+
+26.4에는 SharedSuggestionProvider가 없어 두 버전에서 같이 쓰는 제안 함수를 둔다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ♻️ refactor: 작물 가격 명령 자동 완성을 CommandSuggest로 변경
+
+26.4에서 사라진 SharedSuggestionProvider 대신 공용 도우미를 쓴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ♻️ refactor: HUD 명령 자동 완성을 CommandSuggest로 변경
+
+26.4에서 사라진 SharedSuggestionProvider 대신 공용 도우미를 쓴다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🐛 fix: 26.4 HUD 렌더 람다와 단축키 등록 대응
+
+26.4는 HudElement가 인자 하나만 받으므로 버전별로 나누고, 단축키는 두 버전 공통 생성자로 만든다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🐛 fix: 26.4 HUD 편집 화면 렌더 메서드 대응
+
+26.4는 extractRenderState·extractBackground에 마우스 인자가 없어 context.mouseX()/mouseY()를 쓰도록 나눈다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🐛 fix: 26.4 HUD 배경 이미지 텍스처 대응
+
+26.4에는 DynamicTexture·RenderPipelines가 없어 TextureResources로 만들고 텍스처 뷰·샘플러로 그린다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- ✅ test: 사용자 배경 이미지 HUD 스크린샷 단계 추가
+
+버전마다 바뀐 텍스처 코드를 확인하도록 배경 그림을 넣고 HUD를 찍는다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 👷 ci: 1.21.x 빌드를 빼고 26.3·26.4만 빌드
+
+1.21.x 지원을 끝냈으므로 1.21.x 매트릭스 작업을 지우고, 루트에서 -Pmc로 26.3·26.4 jar를 만들어 릴리즈에 올린다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 📝 docs: README를 26.3·26.4 전용으로 정리
+
+1.21.x 지원 표·빌드 안내를 지우고 지원 종료와 -Pmc 빌드 방법을 적는다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 버전 v1.0.12 빌드 카운터 업데이트 [skip ci]
+
+
 ## [v1.0.11] — 2026-12-05
 
 ### 📦 변경 사항
@@ -40,6 +130,8 @@ HUD에서 시간당 수익 행을 뺐으므로 rate_label·value_per_hour_label 
 Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
 
 - 버전 v1.0.11 빌드 카운터 업데이트 [skip ci]
+
+- CHANGELOG.md v1.0.11 업데이트 [skip ci]
 
 
 ## [v1.0.10] — 2026-12-05
