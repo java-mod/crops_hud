@@ -1,8 +1,10 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.19.6'
+    id 'net.fabricmc.fabric-loom' version '1.20.2'
 }
 
-// 버전은 CI가 -Pmod_version_override 로 넘긴다(1.21.x판과 같은 번호). 로컬 빌드는 개발용 번호를 쓴다.
+apply from: 'gradle/mc.gradle'
+
+// 버전은 CI가 -Pmod_version_override 로 넘긴다. 로컬 빌드는 개발용 번호를 쓴다.
 def modVersion = hasProperty('mod_version_override') ? (mod_version_override as String) : "${mod_version_base}.0-local"
 
 version = "${modVersion}+mc${project.minecraft_version}"
@@ -51,3 +53,6 @@ java {
     }
     withSourcesJar()
 }
+
+// 소스 jar는 전처리한 소스를 묶는다(gradle/mc.gradle).
+tasks.named('sourcesJar') { dependsOn 'preprocessJava' }
