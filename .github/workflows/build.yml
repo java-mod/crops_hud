@@ -53,8 +53,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 한 소스로 26.3·26.4를 만든다(gradle/mc.gradle, -Pmc).
-        minecraft_version: ['26.3', '26.4']
+        # 한 소스로 26.2·26.3·26.4를 만든다(gradle/mc.gradle, -Pmc).
+        minecraft_version: ['26.2', '26.3', '26.4']
     steps:
       - name: Checkout
         uses: actions/checkout@v4
