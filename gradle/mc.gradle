@@ -1,0 +1,135 @@
+// Minecraft 26.3 ~ 26.4 여러 버전 빌드.
+//
+// 기본은 gradle.properties의 minecraft_version이고, 다른 버전은 -Pmc=26.4 처럼 고른다.
+//   ./gradlew build -Pmc=26.4
+//   ./gradlew runClientGameTest -Pmc=26.4
+//
+// 소스는 하나로 두고, 버전마다 다른 줄은 아래 주석으로 감싼다. 빌드할 때 맞지 않는 줄은 빈 줄로 바꿔
+// build/pp/<버전>/<소스셋>/ 에 옮겨 적은 뒤 그것을 컴파일한다(줄 번호는 원본과 같다).
+//   //#if >=26.4
+//   ... 26.4 이상
+//   //#elif ==26.3
+//   ... 26.3
+//   //#else
+//   ... 그 밖
+//   //#endif
+// 비교는 >= <= > < == != 를 쓰고, 버전은 숫자 단위로 비교한다(26.4.1 > 26.4).
+
+def mcVersions = [
+        '26.3': '0.167.0+26.3',
+        '26.4': '0.169.4+26.4',
+]
+
+def mc = (project.findProperty('mc') ?: project.minecraft_version).toString()
+if (!mcVersions.containsKey(mc)) {
+    throw new GradleException("지원하지 않는 Minecraft 버전: ${mc} (지원: ${mcVersions.keySet().join(', ')})")
+}
+project.ext.minecraft_version = mc
+project.ext.fabric_api_version = mcVersions[mc]
+project.ext.supportedMcVersions = mcVersions.keySet().toList()
+
+def versionParts = { String v -> v.tokenize('.').collect { it as int } }
+def compareVersions = { String a, String b ->
+    def x = versionParts(a)
+    def y = versionParts(b)
+    for (int i = 0; i < Math.max(x.size(), y.size()); i++) {
+        int p = i < x.size() ? x[i] : 0
+        int q = i < y.size() ? y[i] : 0
+        if (p != q) {
+            return p <=> q
+        }
+    }
+    return 0
+}
+def evalCondition = { String cond, String file, int lineNo ->
+    def m = cond.trim() =~ /^(>=|<=|==|!=|>|<)\s*([0-9.]+)$/
+    if (!m.matches()) {
+        throw new GradleException("${file}:${lineNo}: 알 수 없는 버전 조건 '${cond}'")
+    }
+    int c = compareVersions(mc, m.group(2))
+    switch (m.group(1)) {
+        case '>=': return c >= 0
+        case '<=': return c <= 0
+        case '>': return c > 0
+        case '<': return c < 0
+        case '==': return c == 0
+        default: return c != 0
+    }
+}
+
+def preprocess = { String text, String file ->
+    def out = new StringBuilder()
+    // 각 단계: [지금 켜짐, 이미 한 갈래를 탔는가, 바깥이 켜졌는가]
+    def stack = []
+    int lineNo = 0
+    String nl = text.contains('\r\n') ? '\r\n' : '\n'
+    for (String line : text.split('\r?\n', -1)) {
+        lineNo++
+        String t = line.trim()
+        boolean active = stack.every { it[0] }
+        if (t.startsWith('//#if ')) {
+            boolean c = evalCondition(t.substring(6), file, lineNo)
+            stack << [active && c, c, active]
+            line = ''
+        } else if (t.startsWith('//#elif ')) {
+            if (stack.isEmpty()) throw new GradleException("${file}:${lineNo}: //#if 없는 //#elif")
+            def top = stack[-1]
+            boolean c = !top[1] && evalCondition(t.substring(8), file, lineNo)
+            stack[-1] = [top[2] && c, top[1] || c, top[2]]
+            line = ''
+        } else if (t == '//#else') {
+            if (stack.isEmpty()) throw new GradleException("${file}:${lineNo}: //#if 없는 //#else")
+            def top = stack[-1]
+            stack[-1] = [top[2] && !top[1], true, top[2]]
+            line = ''
+        } else if (t == '//#endif') {
+            if (stack.isEmpty()) throw new GradleException("${file}:${lineNo}: //#if 없는 //#endif")
+            stack.removeLast()
+            line = ''
+        } else if (!active) {
+            line = ''
+        }
+        out.append(line)
+        if (lineNo < text.split('\r?\n', -1).length) {
+            out.append(nl)
+        }
+    }
+    if (!stack.isEmpty()) {
+        throw new GradleException("${file}: //#endif가 모자랍니다")
+    }
+    return out.toString()
+}
+
+// main·test·gametest 소스셋의 java를 전처리한 사본으로 바꿔 끼운다.
+afterEvaluate {
+    project.sourceSets.each { sourceSet ->
+        def originals = sourceSet.java.srcDirs.findAll { it.exists() }.toList()
+        if (originals.isEmpty()) {
+            return
+        }
+        def outDir = layout.buildDirectory.dir("pp/${mc}/${sourceSet.name}/java").get().asFile
+        def taskName = sourceSet.getTaskName('preprocess', 'Java')
+        def task = tasks.register(taskName) {
+            inputs.files(originals).withPropertyName('sources')
+            inputs.property('mc', mc)
+            outputs.dir(outDir)
+            doLast {
+                project.delete(outDir)
+                originals.each { root ->
+                    project.fileTree(root).each { File f ->
+                        def rel = root.toPath().relativize(f.toPath()).toString()
+                        def target = new File(outDir, rel)
+                        target.parentFile.mkdirs()
+                        if (f.name.endsWith('.java')) {
+                            target.setText(preprocess(f.getText('UTF-8'), rel), 'UTF-8')
+                        } else {
+                            target.bytes = f.bytes
+                        }
+                    }
+                }
+            }
+        }
+        sourceSet.java.srcDirs = [outDir]
+        tasks.named(sourceSet.compileJavaTaskName) { dependsOn task }
+    }
+}
