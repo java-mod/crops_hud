@@ -13,7 +13,6 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.world.item.Item;
 import net.minecraft.network.chat.Component;
 
@@ -38,13 +37,13 @@ import net.minecraft.network.chat.Component;
  */
 public final class HudCommand {
     private static final SuggestionProvider<FabricClientCommandSource> POSITION_SUGGESTIONS =
-            (context, builder) -> SharedSuggestionProvider.suggest(HudAnchor.commandAliases(), builder);
+            (context, builder) -> CommandSuggest.suggest(HudAnchor.commandAliases(), builder);
 
     private HudCommand() {
     }
 
     private static final SuggestionProvider<FabricClientCommandSource> CROP_SUGGESTIONS =
-            (context, builder) -> SharedSuggestionProvider.suggest(CropNaming.koreanCommandNames(), builder);
+            (context, builder) -> CommandSuggest.suggest(CropNaming.koreanCommandNames(), builder);
 
     public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
         dispatcher.register(buildRoot("hud",  "reset", "position", "edit", "background", "pause", "lockcrop", "size"));
