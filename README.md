@@ -1,6 +1,6 @@
 # Crop Harvest Session HUD
 
-> Minecraft 1.21.4 ~ 1.21.5, 1.21.7 ~ 1.21.8, 1.21.10 ~ 1.21.11, 26.3 / Fabric
+> Minecraft 26.3 ~ 26.4 / Fabric
 > 클라이언트 전용 모드
 
 작물 수확 중인 세션 정보를 HUD로 표시하는 Fabric 클라이언트 모드입니다.  
@@ -30,23 +30,19 @@
 
 ## 지원 버전
 
-이 프로젝트는 **하나의 코드베이스**를 유지하면서, 지원하는 Minecraft 버전별로 **개별 JAR**을 생성하는 방식으로 배포합니다.
+이 프로젝트는 **하나의 코드베이스**로 지원하는 Minecraft 버전마다 **개별 JAR**을 만듭니다.
 
 | Minecraft 버전 | Fabric Loader 요구 버전 |
 |----------------|------------------------|
-| `1.21.4`       | `>= 0.16.10`           |
-| `1.21.5`       | `>= 0.16.10`           |
-| `1.21.7`       | `>= 0.16.10`           |
-| `1.21.8`       | `>= 0.16.10`           |
-| `1.21.10`      | `>= 0.17.2`            |
-| `1.21.11`      | `>= 0.18.1`            |
 | `26.3`         | `>= 0.20.0` (Java 25, Fabric API 필요) |
+| `26.4`         | `>= 0.20.0` (Java 25, Fabric API 필요, 26.4.x 공용) |
+
+1.21.x판은 v1.0.11을 마지막으로 지원을 끝냈습니다(2026-12-14). 1.21.x용 파일은 v1.0.11 이하 Releases에서 받을 수 있습니다.
 
 배포 파일 예시:
 
-- `crophud-1.0.8+mc1.21.4.jar`
-- `crophud-1.0.8+mc1.21.10.jar`
-- `crophud-1.0.8+mc1.21.11.jar`
+- `crophud-1.0.12+mc26.3.jar`
+- `crophud-1.0.12+mc26.4.jar`
 
 각 게임 버전에 맞는 JAR만 선택해서 사용하면 됩니다.
 
@@ -236,78 +232,21 @@
 
 ## 개발 및 빌드
 
-### 로컬 기본 빌드
-
-기본값은 `gradle.properties`에 정의된 Minecraft 버전을 사용합니다.
-
-```bash
-./gradlew clean verifyBuildOutputs -Pskip_build_counter=true
-```
-
-`-Pskip_build_counter=true`를 주면 **로컬 테스트 환경에서 build_counter.txt가 증가하지 않습니다.**
-
-### 특정 Minecraft 버전으로 빌드
-
-버전별 빌드는 Gradle 프로퍼티를 주입해서 수행합니다.
+Mojang 이름, Java 25 프로젝트입니다. 버전은 `-Pmc=`로 고르고(기본 26.3), 버전마다 다른 줄은 소스에 `//#if >=26.4` … `//#else` … `//#endif`로 적어 둡니다.
+빌드할 때 `gradle/mc.gradle`이 맞지 않는 줄을 지운 사본을 `build/pp/<버전>/`에 만들어 컴파일합니다.
 
 ```bash
-# 1.21.8 예시
-./gradlew clean verifyBuildOutputs \
-  -Pskip_build_counter=true \
-  -Pminecraft_version=1.21.8 \
-  -Pyarn_mappings=1.21.8+build.1 \
-  -Ploader_version=0.16.14 \
-  -Pfabric_api_version=0.128.0+1.21.7 \
-  -Pminecraft_dependency="~1.21.8" \
-  -Ploader_dependency=">=0.16.10"
-
-# 1.21.10 예시
-./gradlew clean verifyBuildOutputs \
-  -Pskip_build_counter=true \
-  -Pminecraft_version=1.21.10 \
-  -Pyarn_mappings=1.21.10+build.2 \
-  -Ploader_version=0.17.2 \
-  -Pfabric_api_version=0.138.4+1.21.10 \
-  -Pminecraft_dependency="~1.21.10" \
-  -Ploader_dependency=">=0.17.2"
-
-# 1.21.11 예시
-./gradlew clean verifyBuildOutputs \
-  -Pskip_build_counter=true \
-  -Pminecraft_version=1.21.11 \
-  -Pyarn_mappings=1.21.11+build.4 \
-  -Ploader_version=0.18.1 \
-  -Pfabric_api_version=0.141.1+1.21.11 \
-  -Pminecraft_dependency="~1.21.11" \
-  -Ploader_dependency=">=0.18.1"
+./gradlew build                        # build/libs/crophud-<버전>+mc26.3.jar
+./gradlew build -Pmc=26.4              # build/libs/crophud-<버전>+mc26.4.jar (26.4.x 공용)
+./gradlew runClientGameTest -Pmc=26.4  # HUD·편집 화면을 실제 클라이언트로 띄워 스크린샷 확인
 ```
 
-### 모든 지원 버전을 한 번에 빌드
-
-```bash
-./gradlew buildAllSupportedMcVersions
-```
-
-로컬 전체 빌드는 **순차적으로** 실행되며, 생성된 JAR는 아래 경로에 버전별로 모입니다.
-
-- `dist/mc/1.21.4/`
-- `dist/mc/1.21.5/`
-- `dist/mc/1.21.7/`
-- `dist/mc/1.21.8/`
-- `dist/mc/1.21.10/`
-- `dist/mc/1.21.11/`
-
-빌드 후 산출물 확인만 따로 하고 싶다면 아래 명령을 사용할 수 있습니다.
-
-```bash
-./gradlew verifyAllSupportedArtifacts
-```
+로컬 빌드의 버전은 `1.0.0-local`이고, CI가 `-Pmod_version_override`로 릴리즈 버전을 넣습니다.
 
 ### CI 릴리즈 방식
 
-- PR / 일반 검증: 지원 버전 matrix 기준으로 버전별 빌드만 수행
-- `main` 브랜치 반영 시: 버전별 JAR를 모두 생성하고 하나의 릴리즈에 함께 업로드
-- 릴리즈 버전은 동일하지만, 산출물은 Minecraft 버전별로 분리됩니다
+- PR / 일반 검증: 26.3·26.4를 각각 빌드
+- `main` 브랜치 반영 시: 버전별 JAR를 모두 만들어 하나의 릴리즈에 함께 올립니다(버전 번호는 `gradle.properties`의 `mod_version_base` + `build_counter.txt`)
 
 ## 업데이트 정책
 
@@ -330,13 +269,3 @@
 - 문서는 현재 코드 기준으로 작성되었으며, 변경 이력은 [`CHANGELOG.md`](./CHANGELOG.md)에서 확인할 수 있습니다.
 
 > 모드 자체에는 자동 업데이트가 없습니다. 새 버전이 나오면 Releases에서 직접 받아 교체하세요.
-
-## 26.3 빌드
-
-`mc26.3/` 폴더가 Minecraft 26.3 전용 프로젝트입니다(Mojang 이름, Java 25). 1.21.x와 코드를 공유하지 않습니다.
-
-```bash
-cd mc26.3
-./gradlew build        # build/libs/crophud-<버전>+mc26.3.jar
-./gradlew runClientGameTest   # HUD·편집 화면을 실제 클라이언트로 띄워 스크린샷 확인
-```
