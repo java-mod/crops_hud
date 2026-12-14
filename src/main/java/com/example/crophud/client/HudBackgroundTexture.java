@@ -8,8 +8,12 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#if >=26.4
+import net.minecraft.client.renderer.texture.TextureResources;
+//#else
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//#endif
 import net.minecraft.resources.Identifier;
 
 import java.io.IOException;
@@ -27,7 +31,12 @@ final class HudBackgroundTexture {
     private static final Path IMAGE_PATH = FabricLoader.getInstance().getConfigDir()
             .resolve(CropHudMod.MOD_ID).resolve("background.png");
 
+    //#if >=26.4
+    // 26.4부터는 텍스처 관리자에 올리지 않고 GPU 텍스처를 직접 들고 그린다.
+    private static TextureResources loadedTexture;
+    //#else
     private static DynamicTexture loadedTexture;
+    //#endif
     private static int imageWidth;
     private static int imageHeight;
     private static FileTime loadedMtime;
@@ -51,8 +60,12 @@ final class HudBackgroundTexture {
     static void draw(GuiGraphicsExtractor ctx, int x, int y, int width, int height) {
         if (!isAvailable()) return;
         try {
+            //#if >=26.4
+            ctx.blit(loadedTexture.textureView(), loadedTexture.sampler(), x, y, x + width, y + height, 0.0f, 1.0f, 0.0f, 1.0f);
+            //#else
             ctx.blit(RenderPipelines.GUI_TEXTURED, TEXTURE_ID, x, y, 0.0f, 0.0f, width, height,
                     imageWidth, imageHeight, imageWidth, imageHeight, 0xFFFFFFFF);
+            //#endif
             lastError = null;
         } catch (Exception e) {
             CropHudMod.LOGGER.error("Failed to draw custom HUD background image", e);
@@ -115,6 +128,23 @@ final class HudBackgroundTexture {
         }
 
         try {
+            //#if >=26.4
+            int width = image.getWidth();
+            int height = image.getHeight();
+            // 3배로 미리 키워 둔 이미지를 부드럽게 줄여 그리도록 선형 필터를 쓴다. GPU로 올린 뒤 원본 이미지는 닫는다.
+            TextureResources texture = TextureResources.from2dImage(() -> "crophud custom background", image,
+                    RenderSystem.getSamplerCache().getSampler(
+                            AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE,
+                            FilterMode.LINEAR, FilterMode.LINEAR, false));
+            image.close();
+
+            unload();
+            loadedTexture = texture;
+            imageWidth = width;
+            imageHeight = height;
+            loadedMtime = mtime;
+            lastError = null;
+            //#else
             DynamicTexture texture = new DynamicTexture(() -> "crophud custom background", image) {
                 {
                     // 3배로 미리 키워 둔 이미지를 부드럽게 줄여 그리도록 선형 필터를 쓴다.
@@ -132,6 +162,7 @@ final class HudBackgroundTexture {
             imageHeight = image.getHeight();
             loadedMtime = mtime;
             lastError = null;
+            //#endif
         } catch (Exception e) {
             CropHudMod.LOGGER.error("Failed to register custom HUD background image", e);
             image.close();
