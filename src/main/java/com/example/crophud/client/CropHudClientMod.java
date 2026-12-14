@@ -49,7 +49,7 @@ public class CropHudClientMod implements ClientModInitializer {
         CropHudMod.initializeClient();
 
         OPEN_EDITOR_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.crophud.open_editor",
-                InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), EDITOR_CATEGORY));
+                InputConstants.UNKNOWN.getValue(), EDITOR_CATEGORY));
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             CropPriceCommand.register(dispatcher);
@@ -74,7 +74,11 @@ public class CropHudClientMod implements ClientModInitializer {
         });
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, HUD_LAYER_ID,
+                //#if >=26.4
+                context -> renderHud(context));
+                //#else
                 (context, tickCounter) -> renderHud(context));
+                //#endif
     }
 
     private static void renderHud(GuiGraphicsExtractor drawContext) {
