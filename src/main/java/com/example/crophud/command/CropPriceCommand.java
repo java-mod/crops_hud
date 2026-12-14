@@ -10,7 +10,6 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.world.item.Item;
 import net.minecraft.network.chat.Component;
 
@@ -21,14 +20,14 @@ import java.util.Map;
 
 public final class CropPriceCommand {
     private static final SuggestionProvider<FabricClientCommandSource> CROP_SUGGESTIONS =
-            (context, builder) -> SharedSuggestionProvider.suggest(CropNaming.koreanCommandNames(), builder);
+            (context, builder) -> CommandSuggest.suggest(CropNaming.koreanCommandNames(), builder);
 
     private static final SuggestionProvider<FabricClientCommandSource> SET_INPUT_SUGGESTIONS =
             (context, builder) -> {
                 String remaining = builder.getRemaining();
                 String trimmed = remaining == null ? "" : remaining.trim();
                 if (trimmed.isEmpty() || !trimmed.contains(" ")) {
-                    return SharedSuggestionProvider.suggest(CropNaming.koreanCommandNames(), builder);
+                    return CommandSuggest.suggest(CropNaming.koreanCommandNames(), builder);
                 }
                 return builder.buildFuture();
             };
