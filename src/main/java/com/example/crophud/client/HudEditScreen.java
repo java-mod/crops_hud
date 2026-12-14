@@ -161,13 +161,23 @@ public class HudEditScreen extends Screen {
     }
 
     @Override
+    //#if >=26.4
+    public void extractBackground(GuiGraphicsExtractor context) {
+    //#else
     public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //#endif
         // Suppress the default opaque/blurred screen background so the game
         // world remains visible behind our translucent overlay.
     }
 
     @Override
+    //#if >=26.4
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mouseX = ctx.mouseX();
+        int mouseY = ctx.mouseY();
+    //#else
     public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+    //#endif
         updateScaledCardSize();
 
         // ── Background overlay ────────────────────────────────────────────────
@@ -208,7 +218,11 @@ public class HudEditScreen extends Screen {
         ctx.fill(0, height - 24, width, height, 0xAA000000);
         ctx.text(font, hint, (width - hintW) / 2, height - 16, 0xFFE0D4F0, true);
 
+        //#if >=26.4
+        super.extractRenderState(ctx);
+        //#else
         super.extractRenderState(ctx, mouseX, mouseY, delta);
+        //#endif
     }
 
     private void renderBackgroundPanel(GuiGraphicsExtractor ctx, int mouseX, int mouseY) {
