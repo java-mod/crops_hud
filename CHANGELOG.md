@@ -1,5 +1,41 @@
 # 변경 이력
 
+## [v1.0.13] — 2026-12-15
+
+### 📦 변경 사항
+- ✨ feat: Minecraft 26.2 빌드 다시 지원
+
+26.2 사용자도 받을 수 있도록 버전 표에 26.2(Fabric API 0.161.2+26.2)를 되돌린다. 앞선 정리에서 26.2까지 잘못 뺐다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 🐛 fix: 26.2 HUD 배경 텍스처 import 분기 복구
+
+26.2는 AddressMode·FilterMode가 com.mojang.blaze3d.textures 패키지에 있어 버전별 import를 되돌린다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 📝 docs: gradle.properties 설명에 26.2 추가
+
+-Pmc=26.2로도 빌드할 수 있음을 적는다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 👷 ci: 26.2 jar도 빌드해 릴리즈
+
+빌드 매트릭스에 26.2를 되돌려 릴리즈에 26.2·26.3·26.4 jar를 함께 올린다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 📝 docs: README 지원 버전에 26.2 추가
+
+지원 표·배포 파일 예시·빌드 방법에 26.2를 되돌린다.
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+
+- 버전 v1.0.13 빌드 카운터 업데이트 [skip ci]
+
+
 ## [v1.0.12] — 2026-12-14
 
 ### 📦 변경 사항
@@ -88,6 +124,8 @@ Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
 Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
 
 - 버전 v1.0.12 빌드 카운터 업데이트 [skip ci]
+
+- CHANGELOG.md v1.0.12 업데이트 [skip ci]
 
 
 ## [v1.0.11] — 2026-12-05
